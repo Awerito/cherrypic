@@ -9,6 +9,12 @@ import settings
 db = AsyncMongoClient(settings.MONGO_URL, tz_aware=True)["cherrypic"]
 
 
+async def ensure_indexes():
+    await db.shares.create_index("token", unique=True)
+    # TTL index: Mongo deletes each share once its expires_at has passed
+    await db.shares.create_index("expires_at", expireAfterSeconds=0)
+
+
 def object_id(value: str) -> ObjectId:
     """Parse an id taken from a URL, answering 404 when it is malformed."""
     try:

@@ -14,22 +14,25 @@ from db import db, object_id
 router = APIRouter(prefix="/api", dependencies=[Depends(require_admin)])
 
 
-def photo_out(photo: dict) -> dict:
-    """Shape a processed photo for the API, with short-lived image URLs."""
+def photo_out(photo: dict, url_ttl: int = storage.URL_TTL) -> dict:
+    """Shape a processed photo for the API.
+
+    Its image URLs stop working after url_ttl seconds.
+    """
     return {
         "id": str(photo["_id"]),
         "filename": photo["filename"],
         "width": photo["width"],
         "height": photo["height"],
-        "thumb_url": storage.read_url(storage.thumb_key(photo["_id"])),
-        "preview_url": storage.read_url(storage.preview_key(photo["_id"])),
+        "thumb_url": storage.read_url(storage.thumb_key(photo["_id"]), url_ttl),
+        "preview_url": storage.read_url(storage.preview_key(photo["_id"]), url_ttl),
     }
 
 
-async def folder_photos(folder_id) -> list[dict]:
+async def folder_photos(folder_id, url_ttl: int = storage.URL_TTL) -> list[dict]:
     """List the processed photos of a folder, ordered by filename."""
     photos = db.photos.find({"folder_id": folder_id, "ready": True}).sort("filename", 1)
-    return [photo_out(photo) async for photo in photos]
+    return [photo_out(photo, url_ttl) async for photo in photos]
 
 
 def folder_out(folder: dict) -> dict:

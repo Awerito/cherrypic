@@ -52,12 +52,12 @@ def delete(key: str):
     s3.delete_object(Bucket=settings.S3_BUCKET, Key=key)
 
 
-def read_url(key: str) -> str:
-    """Presign a GET of one object."""
+def read_url(key: str, ttl: int = URL_TTL) -> str:
+    """Presign a GET of one object, valid for ttl seconds."""
     return signer.generate_presigned_url(
         "get_object",
         Params={"Bucket": settings.S3_BUCKET, "Key": key},
-        ExpiresIn=URL_TTL,
+        ExpiresIn=ttl,
     )
 
 
