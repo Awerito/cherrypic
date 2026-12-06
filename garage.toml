@@ -1,0 +1,17 @@
+# Single-node Garage for local development
+# rpc_secret comes from the GARAGE_RPC_SECRET environment variable
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+# one copy of each object: there is only one node
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+# region name every S3 client must send
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
