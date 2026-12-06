@@ -22,6 +22,20 @@ services:
       - ./garage.toml:/etc/garage.toml:ro
       - garage:/var/lib/garage
 
+  backend:
+    build: ./backend
+    # dev server: restarts when a source file changes
+    command:
+      ["fastapi", "dev", "main.py", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET}
+    ports:
+      - 127.0.0.1:8000:8000
+    volumes:
+      # live source, so edits on the host reach the dev server
+      - ./backend:/app
+
 volumes:
   mongo:
   garage:

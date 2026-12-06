@@ -1,0 +1,2 @@
+fastapi[standard]==0.165.2
+itsdangerous==2.2.0
