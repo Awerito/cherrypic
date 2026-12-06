@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 import boto3
 from botocore.config import Config
 
@@ -50,6 +52,26 @@ def put(key: str, fileobj, content_type: str):
 
 def delete(key: str):
     s3.delete_object(Bucket=settings.S3_BUCKET, Key=key)
+
+
+def open_stream(key: str):
+    """Open an object for reading in chunks."""
+    return s3.get_object(Bucket=settings.S3_BUCKET, Key=key)["Body"]
+
+
+def download_url(key: str, filename: str, ttl: int) -> str:
+    """Presign a GET that makes the browser save the object as filename."""
+    # RFC 5987 form, so names with spaces or accents survive
+    disposition = f"attachment; filename*=UTF-8''{quote(filename)}"
+    return signer.generate_presigned_url(
+        "get_object",
+        Params={
+            "Bucket": settings.S3_BUCKET,
+            "Key": key,
+            "ResponseContentDisposition": disposition,
+        },
+        ExpiresIn=ttl,
+    )
 
 
 def read_url(key: str, ttl: int = URL_TTL) -> str:
