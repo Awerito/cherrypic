@@ -29,6 +29,38 @@ def original_key(photo_id) -> str:
     return f"photos/{photo_id}/original"
 
 
+def thumb_key(photo_id) -> str:
+    return f"photos/{photo_id}/thumb.webp"
+
+
+def preview_key(photo_id) -> str:
+    return f"photos/{photo_id}/preview.webp"
+
+
+def download(key: str, fileobj):
+    """Copy an object into a writable binary file."""
+    s3.download_fileobj(settings.S3_BUCKET, key, fileobj)
+
+
+def put(key: str, fileobj, content_type: str):
+    s3.upload_fileobj(
+        fileobj, settings.S3_BUCKET, key, ExtraArgs={"ContentType": content_type}
+    )
+
+
+def delete(key: str):
+    s3.delete_object(Bucket=settings.S3_BUCKET, Key=key)
+
+
+def read_url(key: str) -> str:
+    """Presign a GET of one object."""
+    return signer.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": settings.S3_BUCKET, "Key": key},
+        ExpiresIn=URL_TTL,
+    )
+
+
 def upload_url(key: str, content_type: str) -> str:
     """Presign a PUT of one object, valid only with the given Content-Type."""
     return signer.generate_presigned_url(

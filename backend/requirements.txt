@@ -2,3 +2,4 @@ fastapi[standard]==0.165.2
 itsdangerous==2.2.0
 pymongo==4.20.2
 boto3==1.44.19
+pillow==13.0.0
