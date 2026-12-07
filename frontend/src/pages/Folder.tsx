@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { deleteFolder, getFolder, setFolderHome } from '@/api/folders'
@@ -11,14 +11,18 @@ import { SelectionBar } from '@/components/SelectionBar'
 import { SharePanel } from '@/components/SharePanel'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { UploadStatus } from '@/components/UploadStatus'
+import { UploadBar } from '@/components/UploadBar'
 import { useShares } from '@/hooks/useShares'
-import { useUpload } from '@/hooks/useUpload'
+import { useUploads } from '@/hooks/useUploads'
 import type { FolderDetail } from '@/types/folder'
 import type { Photo } from '@/types/photo'
 
-/** Inserts a photo keeping the list ordered by filename, as the backend lists it. */
+/**
+ * Inserts a photo keeping the list ordered by filename, as the backend
+ * lists it. A photo already in the list is left alone.
+ */
 function withPhoto(photos: Photo[], photo: Photo): Photo[] {
+  if (photos.some(({ id }) => id === photo.id)) return photos
   return [...photos, photo].sort((a, b) => a.filename.localeCompare(b.filename))
 }
 
@@ -31,9 +35,17 @@ export function Folder() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   // which irreversible action is waiting for confirmation, if any
   const [confirming, setConfirming] = useState<'folder' | 'photos' | null>(null)
-  const { upload, progress, uploading } = useUpload()
+  const { uploads, start } = useUploads()
   const shares = useShares(folderId)
   const navigate = useNavigate()
+
+  // upload into this folder, possibly started from the folder list
+  const upload = uploads[folderId]
+  const storedCount = upload?.photos.length ?? 0
+  // how many photos of the upload are already in the grid. Those stored
+  // before this page loaded come with the folder itself
+  const shownCount = useRef(storedCount)
+  const loaded = folder !== null
 
   useEffect(() => {
     getFolder(folderId)
@@ -44,15 +56,26 @@ export function Folder() {
       })
   }, [folderId])
 
-  if (notFound) return <p>Folder not found</p>
-  if (!folder) return null
-
-  function addPhoto(photo: Photo) {
+  // add each photo to the grid as soon as its upload finishes
+  useEffect(() => {
+    if (!loaded || !upload) return
+    const fresh = upload.photos.slice(shownCount.current)
+    shownCount.current = upload.photos.length
+    if (fresh.length === 0) return
     setFolder(
       (current) =>
-        current && { ...current, photos: withPhoto(current.photos, photo) },
+        current && {
+          ...current,
+          photos: fresh.reduce(withPhoto, current.photos),
+        },
     )
-  }
+    // upload changes identity on every progress tick: storedCount is the
+    // part of it this effect reacts to
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storedCount, loaded])
+
+  if (notFound) return <p>Folder not found</p>
+  if (!folder) return null
 
   function toggle(photoId: string) {
     setSelectedIds((current) => {
@@ -111,14 +134,11 @@ export function Folder() {
         onRevoke={shares.revoke}
       />
 
-      <Dropzone
-        disabled={uploading}
-        onImages={(images) => upload(folder.id, images, addPhoto)}
-      >
+      <Dropzone onImages={(images) => start(folder.id, images)}>
         Drop more photos here, or click to choose them
       </Dropzone>
 
-      {progress && <UploadStatus progress={progress} />}
+      {upload && <UploadBar upload={upload} />}
 
       {folder.photos.length === 0 ? (
         <p>No photos yet</p>

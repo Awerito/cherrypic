@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { createFolder, listFolders } from '@/api/folders'
 import { Dropzone } from '@/components/Dropzone'
-import { UploadStatus } from '@/components/UploadStatus'
-import { useUpload } from '@/hooks/useUpload'
+import { UploadBar } from '@/components/UploadBar'
+import { useUploads } from '@/hooks/useUploads'
 import type { Folder } from '@/types/folder'
 
 /** Name of the directory the files were picked from. */
@@ -14,8 +14,7 @@ function directoryName(files: File[]): string {
 
 export function Folders() {
   const [folders, setFolders] = useState<Folder[]>([])
-  const { upload, progress, uploading } = useUpload()
-  const navigate = useNavigate()
+  const { uploads, start } = useUploads()
 
   useEffect(() => {
     listFolders().then(setFolders)
@@ -24,17 +23,14 @@ export function Folders() {
   async function handleDirectory(images: File[]) {
     const folder = await createFolder(directoryName(images))
     setFolders((current) => [folder, ...current])
-    await upload(folder.id, images)
-    navigate(`/admin/folders/${folder.id}`)
+    start(folder.id, images)
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <Dropzone directory disabled={uploading} onImages={handleDirectory}>
+      <Dropzone directory onImages={handleDirectory}>
         Drop a folder of photos here, or click to choose one
       </Dropzone>
-
-      {progress && <UploadStatus progress={progress} />}
 
       {folders.length === 0 ? (
         <p>No folders yet</p>
@@ -44,18 +40,21 @@ export function Folders() {
             <li key={folder.id}>
               <Link
                 to={`/admin/folders/${folder.id}`}
-                className="block rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
+                className="flex flex-col gap-2 rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
               >
                 <span className="block truncate text-lg font-heading">
                   {folder.name}
                 </span>
                 <span className="text-sm">
                   {new Date(folder.created_at).toLocaleDateString()}
+                  {folder.on_home && (
+                    <span className="ml-2 rounded-base border-2 border-border bg-main px-2 text-xs font-heading">
+                      On home
+                    </span>
+                  )}
                 </span>
-                {folder.on_home && (
-                  <span className="ml-2 rounded-base border-2 border-border bg-main px-2 text-xs font-heading">
-                    On home
-                  </span>
+                {uploads[folder.id] && (
+                  <UploadBar upload={uploads[folder.id]} />
                 )}
               </Link>
             </li>
