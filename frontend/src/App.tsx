@@ -1,11 +1,16 @@
-import { Button } from '@/components/ui/button'
+import { BrowserRouter, Route, Routes } from 'react-router'
+import { AdminLayout } from '@/components/AdminLayout'
+import { Login } from '@/pages/Login'
 
 function App() {
   return (
-    <main className="min-h-screen bg-background p-8">
-      <h1 className="mb-6 text-4xl">cherrypic</h1>
-      <Button>It works</Button>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        {/* every route nested here requires an admin session */}
+        <Route path="/" element={<AdminLayout />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
