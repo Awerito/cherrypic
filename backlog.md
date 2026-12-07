@@ -3,6 +3,8 @@
 - Cache the ZIP of a download. It is built on the fly for every request and
   read again from storage each time.
 - Limit failed login attempts. Nothing slows down guessing the admin password.
+- Keep the hash of the admin password in the environment instead of the
+  password. Whoever can read the environment of the backend reads the password.
 - Limit downloads per share link. A visitor can download the originals as
   many times as they want.
 - Foveated preview stream. The enlarged photo of a protected link arrives as
