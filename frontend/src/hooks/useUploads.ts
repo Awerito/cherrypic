@@ -16,8 +16,11 @@ export const isRunning = (upload: Upload) =>
 export interface Uploads {
   /** progress per folder id, for every folder uploaded to since the page loaded */
   uploads: Record<string, Upload>
-  /** uploads the files into the folder, joining its running upload if any */
-  start: (folderId: string, files: File[]) => void
+  /**
+   * Uploads the files into the folder, joining its running upload if any.
+   * Resolves, once that upload is done, with how many photos it stored.
+   */
+  start: (folderId: string, files: File[]) => Promise<number>
 }
 
 /** Filled in by UploadsProvider. */

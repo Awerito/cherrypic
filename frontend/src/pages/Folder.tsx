@@ -11,9 +11,9 @@ import { SelectionBar } from '@/components/SelectionBar'
 import { SharePanel } from '@/components/SharePanel'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { UploadBar } from '@/components/UploadBar'
+import { UploadLine } from '@/components/UploadLine'
 import { useShares } from '@/hooks/useShares'
-import { useUploads } from '@/hooks/useUploads'
+import { isRunning, useUploads } from '@/hooks/useUploads'
 import type { FolderDetail } from '@/types/folder'
 import type { Photo } from '@/types/photo'
 
@@ -96,7 +96,11 @@ export function Folder() {
   }
 
   const handleDeletePhotos = async () => {
-    await deletePhotos(folder.id, [...selectedIds])
+    const { folder_deleted } = await deletePhotos(folder.id, [...selectedIds])
+    if (folder_deleted) {
+      navigate('/admin')
+      return
+    }
     setFolder(
       (current) =>
         current && {
@@ -135,10 +139,16 @@ export function Folder() {
       />
 
       <Dropzone onImages={(images) => start(folder.id, images)}>
-        Drop more photos here, or click to choose them
+        {upload && isRunning(upload)
+          ? `Uploading ${upload.uploaded} of ${upload.total} photos`
+          : 'Drop more photos here, or click to choose them'}
+        {upload && upload.failed > 0 && (
+          <span className="block text-red-600">
+            {upload.failed} could not be uploaded
+          </span>
+        )}
+        {upload && <UploadLine upload={upload} />}
       </Dropzone>
-
-      {upload && <UploadBar upload={upload} />}
 
       {folder.photos.length === 0 ? (
         <p>No photos yet</p>
@@ -192,8 +202,10 @@ export function Folder() {
           onConfirm={handleDeletePhotos}
           onCancel={() => setConfirming(null)}
         >
-          They are deleted for good and disappear from every share link. This
-          cannot be undone.
+          They are deleted for good and disappear from every share link.
+          {selectedIds.size === folder.photos.length &&
+            ' These are all the photos of the folder, so the folder is deleted too.'}{' '}
+          This cannot be undone.
         </ConfirmDialog>
       )}
     </div>

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { createFolder, listFolders } from '@/api/folders'
+import { createFolder, deleteFolder, listFolders } from '@/api/folders'
 import { Dropzone } from '@/components/Dropzone'
-import { UploadBar } from '@/components/UploadBar'
-import { useUploads } from '@/hooks/useUploads'
+import { FolderCard } from '@/components/FolderCard'
+import { isRunning, useUploads } from '@/hooks/useUploads'
 import type { Folder } from '@/types/folder'
 
 /** Name of the directory the files were picked from. */
@@ -15,19 +14,26 @@ function directoryName(files: File[]): string {
 export function Folders() {
   const [folders, setFolders] = useState<Folder[]>([])
   const { uploads, start } = useUploads()
+  const runningCount = Object.values(uploads).filter(isRunning).length
 
+  // loads the list, and again whenever an upload starts or finishes, so
+  // photo counts and covers reflect what was stored
   useEffect(() => {
     listFolders().then(setFolders)
-  }, [])
+  }, [runningCount])
 
   async function handleDirectory(images: File[]) {
     const folder = await createFolder(directoryName(images))
     setFolders((current) => [folder, ...current])
-    start(folder.id, images)
+    const stored = await start(folder.id, images)
+    if (stored > 0) return
+    // every upload failed: empty folders do not exist
+    await deleteFolder(folder.id)
+    setFolders((current) => current.filter(({ id }) => id !== folder.id))
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <Dropzone directory onImages={handleDirectory}>
         Drop a folder of photos here, or click to choose one
       </Dropzone>
@@ -35,28 +41,10 @@ export function Folders() {
       {folders.length === 0 ? (
         <p>No folders yet</p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-6 gap-y-8">
           {folders.map((folder) => (
             <li key={folder.id}>
-              <Link
-                to={`/admin/folders/${folder.id}`}
-                className="flex flex-col gap-2 rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
-              >
-                <span className="block truncate text-lg font-heading">
-                  {folder.name}
-                </span>
-                <span className="text-sm">
-                  {new Date(folder.created_at).toLocaleDateString()}
-                  {folder.on_home && (
-                    <span className="ml-2 rounded-base border-2 border-border bg-main px-2 text-xs font-heading">
-                      On home
-                    </span>
-                  )}
-                </span>
-                {uploads[folder.id] && (
-                  <UploadBar upload={uploads[folder.id]} />
-                )}
-              </Link>
+              <FolderCard folder={folder} upload={uploads[folder.id]} />
             </li>
           ))}
         </ul>

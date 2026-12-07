@@ -1,9 +1,17 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { uploadPhoto } from '@/api/photos'
-import { isRunning, UploadsContext, type Upload } from '@/hooks/useUploads'
+import { UploadsContext, type Upload } from '@/hooks/useUploads'
 
 /** uploads running at the same time, per folder */
 const PARALLEL = 4
+
+/** A batch being uploaded into one folder. */
+interface Run {
+  /** files still waiting: workers take from here */
+  queue: File[]
+  /** resolves with how many photos the batch stored, once it is done */
+  finished: Promise<number>
+}
 
 /**
  * Keeps uploads alive while the admin moves between pages, and lets several
@@ -11,8 +19,8 @@ const PARALLEL = 4
  */
 export function UploadsProvider({ children }: { children: ReactNode }) {
   const [uploads, setUploads] = useState<Record<string, Upload>>({})
-  // files still waiting, per folder: workers take from here
-  const queues = useRef<Record<string, File[]>>({})
+  // the batch running for each folder, absent once it has finished
+  const runs = useRef<Record<string, Run>>({})
 
   function change(folderId: string, update: (upload: Upload) => Upload) {
     setUploads((current) => ({
@@ -21,12 +29,14 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
     }))
   }
 
-  // each worker keeps taking the next file of the folder until none is left
-  async function work(folderId: string) {
-    const queue = queues.current[folderId]
+  // keeps taking the next file of the folder until none is left, and
+  // returns how many it stored
+  async function work(folderId: string, queue: File[]): Promise<number> {
+    let stored = 0
     for (let file = queue.shift(); file; file = queue.shift()) {
       try {
         const photo = await uploadPhoto(folderId, file)
+        stored++
         change(folderId, (upload) => ({
           ...upload,
           uploaded: upload.uploaded + 1,
@@ -36,27 +46,37 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
         change(folderId, (upload) => ({ ...upload, failed: upload.failed + 1 }))
       }
     }
+    return stored
   }
 
-  function start(folderId: string, files: File[]) {
-    const running = uploads[folderId]
-    if (running && isRunning(running)) {
-      // a worker is still busy with this folder: it takes the new files too
-      queues.current[folderId].push(...files)
+  function start(folderId: string, files: File[]): Promise<number> {
+    const running = runs.current[folderId]
+    if (running) {
+      // its workers are still busy: they take the new files too
+      running.queue.push(...files)
       change(folderId, (upload) => ({
         ...upload,
         total: upload.total + files.length,
       }))
-      return
+      return running.finished
     }
-    queues.current[folderId] = [...files]
+
+    const queue = [...files]
     change(folderId, () => ({
       total: files.length,
       uploaded: 0,
       failed: 0,
       photos: [],
     }))
-    for (let worker = 0; worker < PARALLEL; worker++) work(folderId)
+    const workers = Array.from({ length: PARALLEL }, () =>
+      work(folderId, queue),
+    )
+    const finished = Promise.all(workers).then((counts) => {
+      delete runs.current[folderId]
+      return counts.reduce((sum, count) => sum + count, 0)
+    })
+    runs.current[folderId] = { queue, finished }
+    return finished
   }
 
   return <UploadsContext value={{ uploads, start }}>{children}</UploadsContext>
