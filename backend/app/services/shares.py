@@ -8,11 +8,19 @@ from app.schemas.shares import ShareOut
 from app.services import storage
 
 
+def photo_ids(share: dict) -> list[ObjectId] | None:
+    """The photos a share is limited to, None when it shows its whole folder."""
+    # shares stored before this field existed do not carry it
+    return share.get("photo_ids")
+
+
 def to_out(share: dict) -> ShareOut:
+    limited_to = photo_ids(share)
     return ShareOut(
         id=str(share["_id"]),
         token=share["token"],
         expires_at=share["expires_at"],
+        photo_count=None if limited_to is None else len(limited_to),
         created_at=share["created_at"],
     )
 
@@ -23,13 +31,18 @@ def _not_expired() -> dict:
     return {"$or": [{"expires_at": None}, {"expires_at": {"$gt": now}}]}
 
 
-async def create(folder_id: ObjectId, expires_at: datetime | None) -> dict:
-    """Create a link that gives access to a folder until it expires."""
+async def create(
+    folder_id: ObjectId,
+    expires_at: datetime | None,
+    limited_to: list[ObjectId] | None,
+) -> dict:
+    """Create a link to a folder, or to only some of its photos, until it expires."""
     share = {
         "folder_id": folder_id,
-        # 128 random bits: the token is the only secret protecting the folder
+        # 128 random bits: the token is the only secret protecting the photos
         "token": secrets.token_urlsafe(16),
         "expires_at": expires_at,
+        "photo_ids": limited_to,
         "created_at": datetime.now(timezone.utc),
     }
     await db.shares.insert_one(share)
@@ -51,6 +64,17 @@ async def revoke(share_id: ObjectId) -> bool:
 async def delete_all(folder_id: ObjectId):
     """Delete every link of a folder."""
     await db.shares.delete_many({"folder_id": folder_id})
+
+
+async def forget_photos(deleted: list[ObjectId]):
+    """Take deleted photos out of the links limited to them.
+
+    A link left with no photo at all is deleted.
+    """
+    await db.shares.update_many(
+        {"photo_ids": {"$in": deleted}}, {"$pull": {"photo_ids": {"$in": deleted}}}
+    )
+    await db.shares.delete_many({"photo_ids": []})
 
 
 async def get_valid(token: str) -> dict | None:

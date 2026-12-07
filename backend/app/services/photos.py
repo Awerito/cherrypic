@@ -7,7 +7,7 @@ from bson import ObjectId
 
 from app.core.database import db
 from app.schemas.photos import PhotoOut, PhotoUpload
-from app.services import resizer, storage
+from app.services import resizer, shares, storage
 
 
 class UploadMissing(Exception):
@@ -95,8 +95,10 @@ async def _remove(photos: list[dict]):
         for photo in photos
         for key in (storage.original_key, storage.thumb_key, storage.preview_key)
     ]
+    ids = [photo["_id"] for photo in photos]
     await asyncio.to_thread(storage.delete_many, keys)
-    await db.photos.delete_many({"_id": {"$in": [photo["_id"] for photo in photos]}})
+    await db.photos.delete_many({"_id": {"$in": ids}})
+    await shares.forget_photos(ids)
 
 
 async def delete_all(folder_id: ObjectId):
@@ -117,8 +119,11 @@ async def list_ready(folder_id: ObjectId) -> list[dict]:
 
 
 async def find_ready(folder_id: ObjectId, photo_ids: list[ObjectId]) -> list[dict]:
-    """Find the given photos, skipping any that is not a ready photo of the folder."""
+    """Find the given photos, ordered by filename.
+
+    Skips any that is not a ready photo of the folder.
+    """
     photos = db.photos.find(
         {"_id": {"$in": photo_ids}, "folder_id": folder_id, "ready": True}
     )
-    return await photos.to_list()
+    return await photos.sort("filename", 1).to_list()

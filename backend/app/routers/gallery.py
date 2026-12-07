@@ -28,14 +28,35 @@ class Access:
     expires_at: datetime | None
     # seconds that image URLs handed to the visitor may stay valid
     url_ttl: int
+    # the only photos the visitor may see, None for every photo of the folder
+    photo_ids: list[ObjectId] | None
+
+    async def visible(self, wanted: list[ObjectId] | None = None) -> list[dict]:
+        """List the photos the visitor may see, ordered by filename.
+
+        When wanted is given, only those among them.
+        """
+        allowed = self.photo_ids
+        if wanted is not None and allowed is not None:
+            allowed = [photo_id for photo_id in wanted if photo_id in allowed]
+        elif wanted is not None:
+            allowed = wanted
+        if allowed is None:
+            return await photos.list_ready(self.folder_id)
+        return await photos.find_ready(self.folder_id, allowed)
 
 
 async def share_access(token: str) -> Access:
-    """Grant the folder behind a share link, 404 once it is gone or expired."""
+    """Grant what a share link shows, 404 once it is gone or expired."""
     share = await shares.get_valid(token)
     if not share:
         raise HTTPException(404)
-    return Access(share["folder_id"], share["expires_at"], shares.lifetime(share))
+    return Access(
+        share["folder_id"],
+        share["expires_at"],
+        shares.lifetime(share),
+        shares.photo_ids(share),
+    )
 
 
 async def home_access() -> Access:
@@ -43,7 +64,7 @@ async def home_access() -> Access:
     folder = await folders.get_home()
     if not folder:
         raise HTTPException(404)
-    return Access(folder["_id"], None, storage.URL_TTL)
+    return Access(folder["_id"], None, storage.URL_TTL, None)
 
 
 def gallery_router(prefix: str, grant: Callable) -> APIRouter:
@@ -53,9 +74,9 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
 
     @router.get("")
     async def get_gallery(access: Granted, response: Response) -> GalleryOut:
-        """Return the folder the visitor was granted."""
+        """Return the photos the visitor was granted."""
         folder = await folders.get(access.folder_id)
-        ready = await photos.list_ready(access.folder_id)
+        ready = await access.visible()
         response.headers["Cache-Control"] = (
             f"private, max-age={min(GALLERY_CACHE, access.url_ttl)}"
         )
@@ -68,7 +89,7 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
     @router.get("/photos/{photo_id}/download")
     async def download_photo(access: Granted, photo_id: str) -> RedirectResponse:
         """Send the browser to a one-minute URL that downloads the original."""
-        found = await photos.find_ready(access.folder_id, [object_id(photo_id)])
+        found = await access.visible([object_id(photo_id)])
         if not found:
             raise HTTPException(404)
         photo = found[0]
@@ -82,9 +103,8 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
         access: Granted, ids: Annotated[list[str], Form()]
     ) -> StreamingResponse:
         """Stream a ZIP with the originals of the chosen photos."""
-        chosen = [object_id(photo_id) for photo_id in ids]
-        # find_ready keeps the visitor from reaching photos of other folders
-        found = await photos.find_ready(access.folder_id, chosen)
+        # access.visible drops any id the visitor was not granted
+        found = await access.visible([object_id(photo_id) for photo_id in ids])
         if not found:
             raise HTTPException(404)
         folder = await folders.get(access.folder_id)
