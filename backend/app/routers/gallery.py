@@ -12,9 +12,6 @@ from app.routers.ids import object_id
 from app.schemas.shares import GalleryOut
 from app.services import folders, photos, shares, storage, zipper
 
-# seconds a browser may reuse a gallery listing, so a reload finds the same
-# image URLs and serves the images from its cache
-GALLERY_CACHE = 600
 # seconds a single-photo download URL stays valid: used right away by a redirect
 DOWNLOAD_URL_TTL = 60
 
@@ -77,9 +74,9 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
         """Return the photos the visitor was granted."""
         folder = await folders.get(access.folder_id)
         ready = await access.visible()
-        response.headers["Cache-Control"] = (
-            f"private, max-age={min(GALLERY_CACHE, access.url_ttl)}"
-        )
+        # never reused by the browser: a reload must show new photos at once,
+        # and stop showing a link that was revoked or has expired
+        response.headers["Cache-Control"] = "no-store"
         return GalleryOut(
             name=folder["name"],
             expires_at=access.expires_at,
