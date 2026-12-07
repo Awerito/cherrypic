@@ -75,6 +75,15 @@ def delete(key: str):
     s3.delete_object(Bucket=config.S3_BUCKET, Key=key)
 
 
+def delete_many(keys: list[str]):
+    """Delete objects, in the batches of 1000 that S3 takes per request."""
+    for start in range(0, len(keys), 1000):
+        batch = [{"Key": key} for key in keys[start : start + 1000]]
+        s3.delete_objects(
+            Bucket=config.S3_BUCKET, Delete={"Objects": batch, "Quiet": True}
+        )
+
+
 def upload_url(key: str, content_type: str) -> str:
     """Presign a PUT of one object, valid only with the given Content-Type."""
     return signer.generate_presigned_url(

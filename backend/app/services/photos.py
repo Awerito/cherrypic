@@ -88,6 +88,22 @@ async def complete(photo: dict) -> dict:
     return photo | processed
 
 
+async def _remove(photos: list[dict]):
+    """Delete photos from storage and from the database."""
+    keys = [
+        key(photo["_id"])
+        for photo in photos
+        for key in (storage.original_key, storage.thumb_key, storage.preview_key)
+    ]
+    await asyncio.to_thread(storage.delete_many, keys)
+    await db.photos.delete_many({"_id": {"$in": [photo["_id"] for photo in photos]}})
+
+
+async def delete_all(folder_id: ObjectId):
+    """Delete every photo of a folder, processed or not."""
+    await _remove(await db.photos.find({"folder_id": folder_id}).to_list())
+
+
 async def list_ready(folder_id: ObjectId) -> list[dict]:
     """List the processed photos of a folder, ordered by filename."""
     photos = db.photos.find({"folder_id": folder_id, "ready": True})

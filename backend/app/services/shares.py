@@ -48,6 +48,11 @@ async def revoke(share_id: ObjectId) -> bool:
     return result.deleted_count > 0
 
 
+async def delete_all(folder_id: ObjectId):
+    """Delete every link of a folder."""
+    await db.shares.delete_many({"folder_id": folder_id})
+
+
 async def get_valid(token: str) -> dict | None:
     return await db.shares.find_one({"token": token} | _not_expired())
 

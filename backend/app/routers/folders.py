@@ -18,6 +18,13 @@ async def list_folders() -> list[FolderOut]:
     return [folders.to_out(folder) for folder in await folders.list_all()]
 
 
+@router.delete("/folders/{folder_id}", status_code=204)
+async def delete_folder(folder_id: str):
+    """Delete the folder, its photos and its share links."""
+    if not await folders.delete(object_id(folder_id)):
+        raise HTTPException(404)
+
+
 @router.put("/folders/{folder_id}/home")
 async def set_folder_home(folder_id: str, body: FolderHome) -> FolderOut:
     """Show the folder on the public home page, or stop showing it."""
