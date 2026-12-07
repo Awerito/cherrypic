@@ -45,9 +45,21 @@ async def to_out(folder: dict) -> FolderOut:
     )
 
 
+async def _free_name(name: str) -> str:
+    """Return name, or name with the first free " (n)" added when it is taken."""
+    taken = set(await db.folders.distinct("name"))
+    if name not in taken:
+        return name
+    n = 2
+    while f"{name} ({n})" in taken:
+        n += 1
+    return f"{name} ({n})"
+
+
 async def create(name: str) -> dict:
+    """Create a folder, numbering its name when another folder has it."""
     folder = {
-        "name": name,
+        "name": await _free_name(name),
         "on_home": False,
         "created_at": datetime.now(timezone.utc),
     }
