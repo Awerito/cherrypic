@@ -37,6 +37,14 @@ async def test_a_new_folder_starts_empty_and_off_the_home_page(create_folder):
     assert folder["shares"] == []
 
 
+async def test_creating_a_folder_answers_exactly_what_was_stored(admin, create_folder):
+    created = await create_folder("Summer")
+
+    detail = (await admin.get(f"/folders/{created['id']}")).json()
+
+    assert detail == created | {"photos": []}
+
+
 async def test_the_name_of_a_new_folder_is_trimmed(create_folder):
     folder = await create_folder("  Summer  ")
 

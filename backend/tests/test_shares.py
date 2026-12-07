@@ -10,7 +10,9 @@ MISSING = "0123456789abcdef01234567"
 
 
 def in_an_hour() -> str:
-    return (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    """An hour from now, to the second."""
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    return (now + timedelta(hours=1)).isoformat()
 
 
 async def expire(share: dict):
@@ -68,6 +70,19 @@ async def test_a_link_can_expire(create_folder, create_share):
     assert datetime.fromisoformat(share["expires_at"]) == datetime.fromisoformat(
         expires_at
     )
+
+
+async def test_creating_a_link_answers_exactly_what_was_stored(
+    admin, create_folder, create_share
+):
+    folder = await create_folder("Summer")
+    # finer than the millisecond the database keeps
+    expires_at = "2099-01-01T00:00:00.123456+00:00"
+
+    created = await create_share(folder["id"], expires_at=expires_at)
+
+    assert created["expires_at"] == "2099-01-01T00:00:00.123000Z"
+    assert await links_of(admin, folder["id"]) == [created]
 
 
 @pytest.mark.parametrize(

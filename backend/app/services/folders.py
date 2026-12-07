@@ -1,9 +1,9 @@
 import asyncio
-from datetime import datetime, timezone
 
 from bson import ObjectId
 from pymongo import ReturnDocument
 
+from app.core import clock
 from app.core.database import db
 from app.schemas.folders import CoverPhoto, FolderOut
 from app.services import photos, shares, storage
@@ -61,7 +61,7 @@ async def create(name: str) -> dict:
     folder = {
         "name": await _free_name(name),
         "on_home": False,
-        "created_at": datetime.now(timezone.utc),
+        "created_at": clock.now(),
     }
     await db.folders.insert_one(folder)
     return folder

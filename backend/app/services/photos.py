@@ -5,6 +5,7 @@ from tempfile import TemporaryFile
 from botocore.exceptions import ClientError
 from bson import ObjectId
 
+from app.core import clock
 from app.core.database import db
 from app.schemas.photos import PhotoOut, PhotoUpload
 from app.services import resizer, shares, storage
@@ -45,7 +46,7 @@ async def register(
         "content_type": content_type,
         # set once the uploaded file has been processed
         "ready": False,
-        "created_at": datetime.now(timezone.utc),
+        "created_at": clock.now(),
     }
     await db.photos.insert_one(photo)
     key = storage.original_key(photo["_id"])

@@ -79,9 +79,7 @@ async def test_a_link_to_a_selection_shows_only_those_photos(
 
 
 async def test_a_link_tells_when_it_ends(visitor, summer, create_share):
-    # whole seconds, as precise as a browser sends: the database keeps
-    # milliseconds, anything finer would not come back the same
-    expires_at = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=1)
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
     share = await create_share(summer["id"], expires_at=expires_at.isoformat())
 
     gallery = (await visitor.get(f"/s/{share['token']}")).json()

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 
+from app.core import clock
 from app.core.database import db
 from app.schemas.shares import ShareOut
 from app.services import storage
@@ -44,7 +45,7 @@ async def create(
         "token": secrets.token_urlsafe(16),
         "expires_at": expires_at,
         "photo_ids": limited_to,
-        "created_at": datetime.now(timezone.utc),
+        "created_at": clock.now(),
     }
     await db.shares.insert_one(share)
     return share
