@@ -29,6 +29,8 @@
   --shadow-shadow: var(--shadow);
   --animate-marquee: marquee 5s linear infinite;
   --animate-marquee2: marquee2 5s linear infinite;
+  /* a photo coming into the cover of an album, over the one it replaces */
+  --animate-cover-in: cover-in 1.5s ease;
   --color-chart-active-dot: var(--chart-active-dot);
   --shadow: var(--shadow);
   @keyframes marquee {
@@ -45,6 +47,11 @@
     }
     100% {
       transform: translateX(0%);
+    }
+  }
+  @keyframes cover-in {
+    from {
+      opacity: 0;
     }
   }
 }

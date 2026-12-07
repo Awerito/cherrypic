@@ -4,8 +4,8 @@ import { House } from 'lucide-react'
 const NOTCHED = '[clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]'
 
 /**
- * Bookmark hanging from the top edge of its positioned parent, marking the
- * one folder that is shown on the public home page.
+ * Bookmark hanging from the top edge of its positioned parent, marking a
+ * folder that has a link on the public home page.
  */
 export function HomeBookmark() {
   return (

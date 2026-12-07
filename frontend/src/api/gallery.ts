@@ -2,8 +2,8 @@ import type { Gallery } from '@/types/gallery'
 import { get } from './client'
 
 /**
- * A gallery is reached through a source path under /api:
- * "/home" for the public home page, "/s/<token>" for a share link.
+ * A gallery is reached through a source path under /api: "/s/<token>", the
+ * path of a share link.
  */
 
 /** Loads the gallery. Rejects with 404 when the source has nothing to show. */

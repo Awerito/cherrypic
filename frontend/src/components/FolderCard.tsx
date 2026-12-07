@@ -25,7 +25,8 @@ const describeShare = (share: Share) =>
   plural(share.photo_count, 'photo') +
   (share.expires_at
     ? `, expires ${formatDate(share.expires_at)}`
-    : ', never expires')
+    : ', never expires') +
+  (share.on_home ? ', on the home page' : '')
 
 interface FolderCardProps {
   folder: Folder
@@ -78,7 +79,7 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
           ))}
         </ul>
 
-        {folder.on_home && <HomeBookmark />}
+        {folder.shares.some((share) => share.on_home) && <HomeBookmark />}
 
         {/* hidden while the detail panel, which repeats the number, is open */}
         <span className="absolute right-1.5 bottom-2 rounded-base border-2 border-border bg-secondary-background px-1.5 text-xs font-heading group-hover:hidden group-focus-visible:hidden">
@@ -98,11 +99,6 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
               <li>
                 <b>Uploading</b>,{' '}
                 {upload.total - upload.uploaded - upload.failed} to go
-              </li>
-            )}
-            {folder.on_home && (
-              <li>
-                <b>On home</b>, free for anyone
               </li>
             )}
             <li>

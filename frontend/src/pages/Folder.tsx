@@ -7,12 +7,7 @@ import {
   useParams,
 } from 'react-router'
 import { ApiError } from '@/api/client'
-import {
-  deleteFolder,
-  getFolder,
-  renameFolder,
-  setFolderHome,
-} from '@/api/folders'
+import { deleteFolder, getFolder, renameFolder } from '@/api/folders'
 import { deletePhotos } from '@/api/photos'
 import type { HeaderSlot } from '@/components/AdminLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -110,11 +105,6 @@ export function Folder() {
   const addPhotos = (files: Iterable<File>) => {
     const images = onlyImages(files)
     if (images.length > 0) start(folder.id, images)
-  }
-
-  const handleHome = async (onHome: boolean) => {
-    const updated = await setFolderHome(folder.id, onHome)
-    setFolder((current) => current && { ...current, on_home: updated.on_home })
   }
 
   const handleRename = async (name: string) => {
@@ -261,7 +251,6 @@ export function Folder() {
         shares={shares.shares}
         newestId={arrival?.newestId}
         selectedCount={selectedIds.size}
-        onHome={handleHome}
         onAddPhotos={addPhotos}
         onNewLink={() =>
           // the link starts with what is ticked, or with every photo

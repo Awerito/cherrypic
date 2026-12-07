@@ -1,4 +1,3 @@
-import { House } from 'lucide-react'
 import { useRef, type ChangeEvent } from 'react'
 import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
@@ -18,7 +17,6 @@ interface FolderPanelProps {
   newestId?: string
   /** how many photos are ticked in the grid */
   selectedCount: number
-  onHome: (onHome: boolean) => void
   onAddPhotos: (files: File[]) => void
   /**
    * Asks to start a link to the ticked photos, or to every photo of the
@@ -43,7 +41,6 @@ export function FolderPanel({
   shares,
   newestId,
   selectedCount,
-  onHome,
   onAddPhotos,
   onNewLink,
   onHoverShare,
@@ -66,14 +63,6 @@ export function FolderPanel({
           {plural(folder.photos.length, 'photo')} · uploaded{' '}
           {formatDate(folder.created_at)}
         </p>
-        <Button
-          variant={folder.on_home ? 'default' : 'neutral'}
-          aria-pressed={folder.on_home}
-          onClick={() => onHome(!folder.on_home)}
-        >
-          <House />
-          {folder.on_home ? 'On home' : 'Put on home'}
-        </Button>
         <Button variant="neutral" onClick={() => filePicker.current?.click()}>
           + Add photos
         </Button>

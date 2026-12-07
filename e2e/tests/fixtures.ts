@@ -96,12 +96,13 @@ export async function storePhoto(admin: Page, folder: Folder, file: string) {
 
 /**
  * Creates a link to every photo a folder holds, through the API, and returns
- * its public path. `monetized` makes it a monetized link.
+ * its public path. `options` is what else the link is asked to be, as the
+ * API takes it: `monetized`, `on_home`, `cover_ids` and so on.
  */
 export async function shareLink(
   admin: Page,
   folder: Folder,
-  options: { monetized?: boolean } = {},
+  options: Record<string, unknown> = {},
 ): Promise<string> {
   const created = await admin.request.post(`/api/folders/${folder.id}/shares`, {
     data: options,

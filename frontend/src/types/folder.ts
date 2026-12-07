@@ -13,8 +13,6 @@ export interface CoverPhoto {
 export interface Folder {
   id: string
   name: string
-  /** whether this is the folder shown on the public home page */
-  on_home: boolean
   /** ISO 8601 timestamp */
   created_at: string
   /** how many processed photos the folder holds */
