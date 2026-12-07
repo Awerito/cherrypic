@@ -20,5 +20,12 @@ app = FastAPI(lifespan=lifespan)
 # session data lives in a cookie signed with SESSION_SECRET
 app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET)
 
-for router in (auth, folders, photos, shares, gallery):
-    app.include_router(router.router, prefix="/api")
+for router in (
+    auth.router,
+    folders.router,
+    photos.router,
+    shares.router,
+    gallery.share_router,
+    gallery.home_router,
+):
+    app.include_router(router, prefix="/api")
