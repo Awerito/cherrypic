@@ -54,6 +54,21 @@ services:
       # live source, so edits on the host reach the dev server
       - ./backend:/app
 
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    depends_on:
+      - backend
+    ports:
+      - 127.0.0.1:5173:5173
+    volumes:
+      # live source only: node_modules stays the one installed in the image
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+
 volumes:
   mongo:
   garage:
