@@ -27,6 +27,8 @@ class Access:
     url_ttl: int
     # the only photos the visitor may see, None for every photo of the folder
     photo_ids: list[ObjectId] | None
+    # true: the visitor sees watermarked photos and downloads nothing
+    protected: bool
 
     async def visible(self, wanted: list[ObjectId] | None = None) -> list[dict]:
         """List the photos the visitor may see, ordered by filename.
@@ -52,7 +54,8 @@ async def share_access(token: str) -> Access:
         share["folder_id"],
         share["expires_at"],
         shares.lifetime(share),
-        shares.photo_ids(share),
+        share["photo_ids"],
+        share["protected"],
     )
 
 
@@ -61,13 +64,22 @@ async def home_access() -> Access:
     folder = await folders.get_home()
     if not folder:
         raise HTTPException(404)
-    return Access(folder["_id"], None, storage.URL_TTL, None)
+    # the home page is the free showcase: never protected
+    return Access(folder["_id"], None, storage.URL_TTL, None, False)
 
 
 def gallery_router(prefix: str, grant: Callable) -> APIRouter:
     """Build the public gallery endpoints for one way of granting access."""
     router = APIRouter(prefix=prefix)
     Granted = Annotated[Access, Depends(grant)]
+
+    def grant_download(access: Granted) -> Access:
+        """Grant the originals too, 403 when the visitor's link is protected."""
+        if access.protected:
+            raise HTTPException(403)
+        return access
+
+    Downloading = Annotated[Access, Depends(grant_download)]
 
     @router.get("")
     async def get_gallery(access: Granted, response: Response) -> GalleryOut:
@@ -80,11 +92,15 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
         return GalleryOut(
             name=folder["name"],
             expires_at=access.expires_at,
-            photos=[photos.to_out(photo, access.url_ttl) for photo in ready],
+            protected=access.protected,
+            photos=[
+                photos.to_visitor(photo, access.url_ttl, access.protected)
+                for photo in ready
+            ],
         )
 
     @router.get("/photos/{photo_id}/download")
-    async def download_photo(access: Granted, photo_id: str) -> RedirectResponse:
+    async def download_photo(access: Downloading, photo_id: str) -> RedirectResponse:
         """Send the browser to a one-minute URL that downloads the original."""
         found = await access.visible([object_id(photo_id)])
         if not found:
@@ -97,7 +113,7 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
 
     @router.post("/zip")
     async def download_zip(
-        access: Granted, ids: Annotated[list[str], Form()]
+        access: Downloading, ids: Annotated[list[str], Form()]
     ) -> StreamingResponse:
         """Stream a ZIP with the originals of the chosen photos."""
         # access.visible drops any id the visitor was not granted

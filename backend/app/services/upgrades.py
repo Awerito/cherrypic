@@ -27,12 +27,24 @@ async def photos_to_2():
         await db.photos.update_one({"_id": photo["_id"]}, {"$set": fields})
 
 
+async def shares_to_2():
+    """Make every link say what it covers and that it is not protected."""
+    old = versions.at(1)
+    await db.shares.update_many(
+        old | {"photo_ids": {"$exists": False}}, {"$set": {"photo_ids": None}}
+    )
+    await db.shares.update_many(
+        old, {"$set": {"protected": False, "schema_version": 2}}
+    )
+
+
 # the upgrade that takes a collection from a version to the next one. Each
 # marks a document with its new version together with the change, so one that
 # stops halfway carries on from where it was when it runs again
 STEPS = {
     ("folders", 1): folders_to_2,
     ("photos", 1): photos_to_2,
+    ("shares", 1): shares_to_2,
 }
 
 CURRENT = {

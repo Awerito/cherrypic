@@ -30,3 +30,21 @@ class PhotoOut(BaseModel):
     # short-lived presigned URLs
     thumb_url: str
     preview_url: str
+
+
+class Tint(BaseModel):
+    """The colours of a photo, apart from the photo: a few cells of tint."""
+
+    # how many cells across and down
+    width: int
+    height: int
+    # three bytes per cell, red green and blue, row by row, in base64
+    data: str
+
+
+class GalleryPhoto(PhotoOut):
+    """A photo as a visitor gets it."""
+
+    # on a protected link the two URLs lead to black and white, watermarked
+    # versions, and this carries the colours. None on any other link
+    tint: Tint | None

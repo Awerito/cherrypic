@@ -7,7 +7,7 @@ from bson import ObjectId
 
 from app.core import clock, versions
 from app.core.database import db
-from app.schemas.photos import PhotoOut, PhotoUpload
+from app.schemas.photos import GalleryPhoto, PhotoOut, PhotoUpload
 from app.services import resizer, shares, storage
 
 # a photo is registered right before its file is sent, and the upload URL
@@ -24,15 +24,34 @@ class NotAnImage(Exception):
     """The uploaded file cannot be decoded as an image."""
 
 
-def to_out(photo: dict, url_ttl: int = storage.URL_TTL) -> PhotoOut:
-    """Shape a processed photo, with image URLs valid for url_ttl seconds."""
+def to_out(photo: dict) -> PhotoOut:
+    """Shape a processed photo for the admin, who always sees it clean."""
     return PhotoOut(
         id=str(photo["_id"]),
         filename=photo["filename"],
         width=photo["width"],
         height=photo["height"],
-        thumb_url=storage.read_url(storage.thumb_key(photo["_id"]), url_ttl),
-        preview_url=storage.read_url(storage.preview_key(photo["_id"]), url_ttl),
+        thumb_url=storage.read_url(storage.thumb_key(photo["_id"])),
+        preview_url=storage.read_url(storage.preview_key(photo["_id"])),
+    )
+
+
+def to_visitor(photo: dict, url_ttl: int, protected: bool) -> GalleryPhoto:
+    """Shape a processed photo for a visitor, with URLs valid for url_ttl seconds.
+
+    When protected, the URLs lead to the watermarked versions and the tint
+    goes along. The clean versions are then not named anywhere.
+    """
+    thumb = storage.protected_thumb_key if protected else storage.thumb_key
+    preview = storage.protected_preview_key if protected else storage.preview_key
+    return GalleryPhoto(
+        id=str(photo["_id"]),
+        filename=photo["filename"],
+        width=photo["width"],
+        height=photo["height"],
+        thumb_url=storage.read_url(thumb(photo["_id"]), url_ttl),
+        preview_url=storage.read_url(preview(photo["_id"]), url_ttl),
+        tint=photo["tint"] if protected else None,
     )
 
 

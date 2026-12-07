@@ -213,3 +213,58 @@ async def test_an_upgrade_that_stops_halfway_carries_on_where_it_was(
         assert (await photo_stored(photo["id"]))["schema_version"] == 2
     # without doing again what was already done
     assert file_of(storage.protected_preview_key(done["id"])) == built
+
+
+FOLDER_ID = ObjectId("0123456789abcdef01234567")
+PHOTO_ID = ObjectId("0123456789abcdef01234568")
+
+
+@pytest.mark.parametrize(
+    ("old", "photo_ids"),
+    [
+        # from before a link could be limited to some photos
+        ({}, None),
+        # from before versions were written, whole folder and selection
+        ({"photo_ids": None}, None),
+        ({"photo_ids": [PHOTO_ID]}, [PHOTO_ID]),
+        # written at version 1 outright
+        ({"photo_ids": None, "schema_version": 1}, None),
+    ],
+)
+async def test_a_link_in_an_old_shape_is_brought_to_version_2(old, photo_ids):
+    base = {
+        "folder_id": FOLDER_ID,
+        "token": "an-old-token",
+        "expires_at": None,
+        "created_at": CREATED,
+    }
+    await db.shares.insert_one(base | old)
+
+    await upgrades.run()
+
+    assert await db.shares.find_one({}, {"_id": 0}) == base | {
+        "schema_version": 2,
+        "photo_ids": photo_ids,
+        # a link made before protection existed stays as open as it was
+        "protected": False,
+    }
+
+
+async def test_an_upgraded_link_still_opens_its_folder(
+    visitor, create_folder, store_photo, create_share
+):
+    folder = await create_folder("Summer")
+    await store_photo(folder["id"])
+    share = await create_share(folder["id"])
+    # back to the shape links had at version 1
+    await db.shares.update_one(
+        {"_id": ObjectId(share["id"])},
+        {"$unset": {"protected": "", "photo_ids": "", "schema_version": ""}},
+    )
+
+    await upgrades.run()
+
+    gallery = await visitor.get(f"/s/{share['token']}")
+    assert gallery.status_code == 200
+    assert gallery.json()["protected"] is False
+    assert len(gallery.json()["photos"]) == 1

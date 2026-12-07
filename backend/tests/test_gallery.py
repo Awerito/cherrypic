@@ -252,3 +252,104 @@ async def test_a_folder_taken_off_the_home_page_stops_being_public(
     await admin.put(f"/folders/{summer['id']}/home", json={"on_home": False})
 
     assert (await visitor.get("/home")).status_code == 404
+
+
+async def test_a_protected_link_shows_watermarked_photos_with_their_tint(
+    visitor, summer, create_share
+):
+    share = await create_share(summer["id"], protected=True)
+
+    response = await visitor.get(f"/s/{share['token']}")
+
+    gallery = response.json()
+    assert gallery["protected"] is True
+    assert filenames(gallery) == ["a.jpg", "b.jpg", "c.jpg"]
+    for photo in gallery["photos"]:
+        assert storage.protected_thumb_key(photo["id"]) in photo["thumb_url"]
+        assert storage.protected_preview_key(photo["id"]) in photo["preview_url"]
+        # the photos of the fixture are wider than tall: 40 cells across
+        assert photo["tint"]["width"] == 40
+        assert len(photo["tint"]["data"]) > 0
+
+
+async def test_a_protected_link_names_no_clean_file_anywhere(
+    visitor, summer, create_share
+):
+    share = await create_share(summer["id"], protected=True)
+
+    answer = (await visitor.get(f"/s/{share['token']}")).text
+
+    for photo in summer["photos"].values():
+        for key in (storage.original_key, storage.thumb_key, storage.preview_key):
+            assert key(photo["id"]) not in answer
+
+
+async def test_a_protected_link_lets_nothing_be_downloaded(
+    visitor, summer, create_share
+):
+    share = await create_share(summer["id"], protected=True)
+    source = f"/s/{share['token']}"
+    photo_id = summer["photos"]["a.jpg"]["id"]
+
+    download = await visitor.get(f"{source}/photos/{photo_id}/download")
+    archive = await zip_of(visitor, source, [photo_id])
+
+    assert download.status_code == 403
+    assert "location" not in download.headers
+    assert archive.status_code == 403
+    assert archive.headers["content-type"] != "application/zip"
+
+
+async def test_a_plain_link_shows_clean_photos_and_no_tint(
+    visitor, summer, create_share
+):
+    share = await create_share(summer["id"])
+
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+
+    assert gallery["protected"] is False
+    for photo in gallery["photos"]:
+        assert storage.thumb_key(photo["id"]) in photo["thumb_url"]
+        assert storage.preview_key(photo["id"]) in photo["preview_url"]
+        assert photo["tint"] is None
+
+
+async def test_protecting_a_link_changes_what_it_shows_at_once(
+    admin, visitor, summer, create_share
+):
+    share = await create_share(summer["id"])
+    source = f"/s/{share['token']}"
+    photo_id = summer["photos"]["a.jpg"]["id"]
+    download = f"{source}/photos/{photo_id}/download"
+    assert (await visitor.get(download)).status_code == 307
+
+    await admin.put(f"/shares/{share['id']}/protected", json={"protected": True})
+
+    assert (await visitor.get(source)).json()["protected"] is True
+    assert (await visitor.get(download)).status_code == 403
+
+    await admin.put(f"/shares/{share['id']}/protected", json={"protected": False})
+
+    assert (await visitor.get(source)).json()["protected"] is False
+    assert (await visitor.get(download)).status_code == 307
+
+
+async def test_a_protected_link_to_a_selection_shows_only_those_photos(
+    visitor, summer, create_share
+):
+    chosen = [summer["photos"]["a.jpg"]["id"]]
+    share = await create_share(summer["id"], photo_ids=chosen, protected=True)
+
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+
+    assert filenames(gallery) == ["a.jpg"]
+    assert gallery["photos"][0]["tint"] is not None
+
+
+async def test_the_home_page_is_never_protected(admin, visitor, summer):
+    await admin.put(f"/folders/{summer['id']}/home", json={"on_home": True})
+
+    gallery = (await visitor.get("/home")).json()
+
+    assert gallery["protected"] is False
+    assert all(photo["tint"] is None for photo in gallery["photos"])

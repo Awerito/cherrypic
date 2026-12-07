@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from app.core import clock
-from app.schemas.photos import PhotoOut
+from app.schemas.photos import GalleryPhoto
 
 
 class ShareCreate(BaseModel):
@@ -11,6 +11,8 @@ class ShareCreate(BaseModel):
     expires_at: AwareDatetime | None = None
     # None: the link shows the whole folder, including photos added later
     photo_ids: list[str] | None = Field(default=None, min_length=1)
+    # true: the link shows watermarked photos and lets nothing be downloaded
+    protected: bool = False
 
     @field_validator("expires_at")
     @classmethod
@@ -23,6 +25,10 @@ class ShareCreate(BaseModel):
         return clock.to_stored(value)
 
 
+class ShareProtection(BaseModel):
+    protected: bool
+
+
 class ShareOut(BaseModel):
     id: str
     token: str
@@ -31,6 +37,7 @@ class ShareOut(BaseModel):
     photo_ids: list[str] | None
     # how many those are
     photo_count: int | None
+    protected: bool
     created_at: datetime
 
 
@@ -39,4 +46,6 @@ class GalleryOut(BaseModel):
 
     name: str
     expires_at: datetime | None
-    photos: list[PhotoOut]
+    # true: the photos are watermarked and cannot be downloaded
+    protected: bool
+    photos: list[GalleryPhoto]

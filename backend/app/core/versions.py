@@ -3,7 +3,7 @@
 # takes the stored documents there, in app/services/upgrades.py
 FOLDERS = 2
 PHOTOS = 2
-SHARES = 1
+SHARES = 2
 
 
 def at(version: int) -> dict:

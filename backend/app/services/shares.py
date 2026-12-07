@@ -2,6 +2,7 @@ import secrets
 from datetime import datetime, timezone
 
 from bson import ObjectId
+from pymongo import ReturnDocument
 
 from app.core import clock, versions
 from app.core.database import db
@@ -9,20 +10,15 @@ from app.schemas.shares import ShareOut
 from app.services import storage
 
 
-def photo_ids(share: dict) -> list[ObjectId] | None:
-    """The photos a share is limited to, None when it shows its whole folder."""
-    # shares stored before this field existed do not carry it
-    return share.get("photo_ids")
-
-
 def to_out(share: dict) -> ShareOut:
-    limited_to = photo_ids(share)
+    limited_to = share["photo_ids"]
     return ShareOut(
         id=str(share["_id"]),
         token=share["token"],
         expires_at=share["expires_at"],
         photo_ids=None if limited_to is None else [str(id) for id in limited_to],
         photo_count=None if limited_to is None else len(limited_to),
+        protected=share["protected"],
         created_at=share["created_at"],
     )
 
@@ -37,8 +33,13 @@ async def create(
     folder_id: ObjectId,
     expires_at: datetime | None,
     limited_to: list[ObjectId] | None,
+    protected: bool,
 ) -> dict:
-    """Create a link to a folder, or to only some of its photos, until it expires."""
+    """Create a link to a folder, or to only some of its photos.
+
+    limited_to names those photos, None for the whole folder. A protected
+    link shows watermarked photos and lets nothing be downloaded.
+    """
     share = {
         "schema_version": versions.SHARES,
         "folder_id": folder_id,
@@ -46,6 +47,7 @@ async def create(
         "token": secrets.token_urlsafe(16),
         "expires_at": expires_at,
         "photo_ids": limited_to,
+        "protected": protected,
         "created_at": clock.now(),
     }
     await db.shares.insert_one(share)
@@ -56,6 +58,18 @@ async def list_valid(folder_id: ObjectId) -> list[dict]:
     """List the valid links of a folder, newest first."""
     shares = db.shares.find({"folder_id": folder_id} | _not_expired())
     return await shares.sort("created_at", -1).to_list()
+
+
+async def set_protected(share_id: ObjectId, protected: bool) -> dict | None:
+    """Protect a link or stop protecting it.
+
+    Returns None when the link does not exist or has expired.
+    """
+    return await db.shares.find_one_and_update(
+        {"_id": share_id} | _not_expired(),
+        {"$set": {"protected": protected}},
+        return_document=ReturnDocument.AFTER,
+    )
 
 
 async def revoke(share_id: ObjectId) -> bool:
