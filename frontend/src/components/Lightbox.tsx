@@ -87,27 +87,36 @@ export function Lightbox({ photos, index, onIndex, selection }: LightboxProps) {
           <X />
         </Button>
 
+        {/* each arrow sits in a wrapper that does the vertical centring: the
+            button moves itself on hover, which would undo a transform of
+            its own */}
         {previous !== null && (
-          <Button
-            variant="neutral"
-            size="icon"
-            aria-label="Previous photo"
-            onClick={() => onIndex(previous)}
+          <span
             className={`absolute top-1/2 left-3 -translate-y-1/2 ${revealed}`}
           >
-            <ChevronLeft />
-          </Button>
+            <Button
+              variant="neutral"
+              size="icon"
+              aria-label="Previous photo"
+              onClick={() => onIndex(previous)}
+            >
+              <ChevronLeft />
+            </Button>
+          </span>
         )}
         {next !== null && (
-          <Button
-            variant="neutral"
-            size="icon"
-            aria-label="Next photo"
-            onClick={() => onIndex(next)}
+          <span
             className={`absolute top-1/2 right-3 -translate-y-1/2 ${revealed}`}
           >
-            <ChevronRight />
-          </Button>
+            <Button
+              variant="neutral"
+              size="icon"
+              aria-label="Next photo"
+              onClick={() => onIndex(next)}
+            >
+              <ChevronRight />
+            </Button>
+          </span>
         )}
 
         <figcaption
