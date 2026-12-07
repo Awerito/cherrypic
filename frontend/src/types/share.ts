@@ -5,7 +5,9 @@ export interface Share {
   token: string
   /** ISO 8601 timestamp, or null when the link never expires */
   expires_at: string | null
-  /** how many photos the link is limited to, null when it shows the whole folder */
+  /** the photos the link is limited to, null when it shows the whole folder */
+  photo_ids: string[] | null
+  /** how many those are */
   photo_count: number | null
   created_at: string
 }

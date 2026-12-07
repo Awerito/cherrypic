@@ -1,21 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { deleteFolder, getFolder, setFolderHome } from '@/api/folders'
 import { deletePhotos } from '@/api/photos'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { Dropzone } from '@/components/Dropzone'
+import { FolderPanel } from '@/components/FolderPanel'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
-import { SelectionBar } from '@/components/SelectionBar'
-import { SharePanel } from '@/components/SharePanel'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { UploadLine } from '@/components/UploadLine'
 import { useShares } from '@/hooks/useShares'
-import { isRunning, useUploads } from '@/hooks/useUploads'
+import { useUploads } from '@/hooks/useUploads'
 import type { FolderDetail } from '@/types/folder'
 import type { Photo } from '@/types/photo'
+import type { Share } from '@/types/share'
 
 /**
  * Inserts a photo keeping the list ordered by filename, as the backend
@@ -26,6 +22,9 @@ function withPhoto(photos: Photo[], photo: Photo): Photo[] {
   return [...photos, photo].sort((a, b) => a.filename.localeCompare(b.filename))
 }
 
+const onlyImages = (files: Iterable<File>) =>
+  Array.from(files).filter((file) => file.type.startsWith('image/'))
+
 export function Folder() {
   const { folderId } = useParams() as { folderId: string }
   const [folder, setFolder] = useState<FolderDetail | null>(null)
@@ -35,6 +34,10 @@ export function Folder() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   // which irreversible action is waiting for confirmation, if any
   const [confirming, setConfirming] = useState<'folder' | 'photos' | null>(null)
+  // the share link under the mouse in the panel: its photos get pointed out
+  const [hoveredShare, setHoveredShare] = useState<Share | null>(null)
+  // true while files are being dragged over the page
+  const [dragging, setDragging] = useState(false)
   const { uploads, start } = useUploads()
   const shares = useShares(folderId)
   const navigate = useNavigate()
@@ -85,6 +88,11 @@ export function Folder() {
     })
   }
 
+  const addPhotos = (files: Iterable<File>) => {
+    const images = onlyImages(files)
+    if (images.length > 0) start(folder.id, images)
+  }
+
   const handleHome = async (onHome: boolean) => {
     const updated = await setFolderHome(folder.id, onHome)
     setFolder((current) => current && { ...current, on_home: updated.on_home })
@@ -114,65 +122,85 @@ export function Folder() {
     shares.reload()
   }
 
+  function handleDragOver(event: DragEvent) {
+    // only files count: dragging text or a link around is not an upload
+    if (!event.dataTransfer.types.includes('Files')) return
+    // without this the browser refuses the drop and opens the file instead
+    event.preventDefault()
+    setDragging(true)
+  }
+
+  function handleDragLeave(event: DragEvent) {
+    // moving between elements inside the page also fires this: only leaving
+    // the page altogether ends the drag
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setDragging(false)
+    }
+  }
+
+  function handleDrop(event: DragEvent) {
+    event.preventDefault()
+    setDragging(false)
+    addPhotos(event.dataTransfer.files)
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <div className="flex flex-col gap-4">
         <h1 className="text-3xl">{folder.name}</h1>
-        <Button variant="neutral" onClick={() => setConfirming('folder')}>
-          Delete folder
-        </Button>
-      </div>
-
-      <label className="flex w-fit cursor-pointer items-center gap-3 font-heading">
-        <Checkbox
-          checked={folder.on_home}
-          onCheckedChange={handleHome}
-          className="size-6 bg-secondary-background"
-        />
-        Show on the public home page, free for anyone to download
-      </label>
-
-      <SharePanel
-        shares={shares.shares}
-        onCreate={(lifetime) => shares.create(lifetime, null)}
-        onRevoke={shares.revoke}
-      />
-
-      <Dropzone onImages={(images) => start(folder.id, images)}>
-        {upload && isRunning(upload)
-          ? `Uploading ${upload.uploaded} of ${upload.total} photos`
-          : 'Drop more photos here, or click to choose them'}
-        {upload && upload.failed > 0 && (
-          <span className="block text-red-600">
-            {upload.failed} could not be uploaded
-          </span>
-        )}
-        {upload && <UploadLine upload={upload} />}
-      </Dropzone>
-
-      {folder.photos.length === 0 ? (
-        <p>No photos yet</p>
-      ) : (
-        <>
-          <SelectionBar
-            // remounts when photos are added or deleted, dropping the link
-            // it was showing, which may no longer exist
-            key={folder.photos.length}
-            count={selectedIds.size}
-            total={folder.photos.length}
-            onSelectAll={() =>
-              setSelectedIds(new Set(folder.photos.map(({ id }) => id)))
-            }
-            onClear={() => setSelectedIds(new Set())}
-            onShare={(lifetime) => shares.create(lifetime, [...selectedIds])}
-            onDelete={() => setConfirming('photos')}
-          />
+        {folder.photos.length === 0 ? (
+          <p>Photos show up here as they finish uploading</p>
+        ) : (
           <PhotoGrid
             photos={folder.photos}
             onOpen={setOpenIndex}
             selection={{ selectedIds, onToggle: toggle }}
+            isHighlighted={
+              hoveredShare
+                ? (photoId) =>
+                    hoveredShare.photo_ids === null ||
+                    hoveredShare.photo_ids.includes(photoId)
+                : undefined
+            }
           />
-        </>
+        )}
+      </div>
+
+      <FolderPanel
+        folder={folder}
+        upload={upload}
+        shares={shares.shares}
+        selectedCount={selectedIds.size}
+        onHome={handleHome}
+        onAddPhotos={addPhotos}
+        onCreateLink={(lifetime) =>
+          shares.create(
+            lifetime,
+            selectedIds.size === 0 ? null : [...selectedIds],
+          )
+        }
+        onRevoke={shares.revoke}
+        onHoverShare={setHoveredShare}
+        onSelectAll={() =>
+          setSelectedIds(new Set(folder.photos.map(({ id }) => id)))
+        }
+        onClearSelection={() => setSelectedIds(new Set())}
+        onDeleteSelected={() => setConfirming('photos')}
+        onDeleteFolder={() => setConfirming('folder')}
+      />
+
+      {dragging && (
+        // lets the drag events through to the page underneath
+        <div className="pointer-events-none fixed inset-0 z-20 grid place-items-center bg-overlay">
+          <p className="rounded-base border-2 border-border bg-secondary-background px-6 py-4 text-xl font-heading shadow-shadow">
+            Drop to add to {folder.name}
+          </p>
+        </div>
       )}
 
       {openIndex !== null && (

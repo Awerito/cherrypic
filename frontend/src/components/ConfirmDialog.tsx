@@ -35,7 +35,7 @@ export function ConfirmDialog({
         <Button variant="neutral" autoFocus onClick={onCancel}>
           Cancel
         </Button>
-        <Button className="bg-red-500 text-white" onClick={onConfirm}>
+        <Button variant="danger" onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

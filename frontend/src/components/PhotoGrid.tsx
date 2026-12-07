@@ -11,6 +11,8 @@ interface PhotoGridProps {
     selectedIds: Set<string>
     onToggle: (photoId: string) => void
   }
+  /** when given, the photos it accepts get a dashed frame to point them out */
+  isHighlighted?: (photoId: string) => boolean
 }
 
 /**
@@ -19,7 +21,12 @@ interface PhotoGridProps {
  * Each cell takes the aspect ratio of its photo and then grows to fill the
  * row, so photos are shown whole apart from a sliver cropped by the stretch.
  */
-export function PhotoGrid({ photos, onOpen, selection }: PhotoGridProps) {
+export function PhotoGrid({
+  photos,
+  onOpen,
+  selection,
+  isHighlighted,
+}: PhotoGridProps) {
   return (
     // the ::after element soaks up the free space of the last row, which
     // would otherwise stretch its few photos across the full width
@@ -38,6 +45,8 @@ export function PhotoGrid({ photos, onOpen, selection }: PhotoGridProps) {
               className={cn(
                 'size-full cursor-zoom-in overflow-hidden rounded-base border-2 border-border',
                 selected && 'outline-4 outline-main',
+                isHighlighted?.(photo.id) &&
+                  'outline-4 outline-offset-2 outline-border outline-dashed',
               )}
             >
               <img
