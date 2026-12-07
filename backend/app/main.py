@@ -27,8 +27,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-# session data lives in a cookie signed with SESSION_SECRET
-app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET)
+# session data lives in a cookie signed with SESSION_SECRET. https_only keeps
+# the browser from sending it over plain HTTP, except to localhost
+app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, https_only=True)
 
 for router in (
     auth.router,
