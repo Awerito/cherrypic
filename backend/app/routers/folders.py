@@ -36,7 +36,10 @@ async def delete_folder(folder_id: str):
 
 @router.put("/folders/{folder_id}/name")
 async def rename_folder(folder_id: str, body: FolderRename) -> FolderOut:
-    folder = await folders.rename(object_id(folder_id), body.name)
+    try:
+        folder = await folders.rename(object_id(folder_id), body.name)
+    except folders.NameTaken:
+        raise HTTPException(409, "name taken")
     if not folder:
         raise HTTPException(404)
     return await folders.to_out(folder)

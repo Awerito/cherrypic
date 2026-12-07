@@ -12,6 +12,10 @@ from app.services import photos, shares, storage
 COVER_PHOTOS = 6
 
 
+class NameTaken(Exception):
+    """Another folder already has this name."""
+
+
 async def to_out(folder: dict) -> FolderOut:
     """Shape a folder, with the summary of its photos and share links."""
     # ponytail: three queries per folder, turn into aggregations over all
@@ -61,7 +65,12 @@ async def get(folder_id: ObjectId) -> dict | None:
 
 
 async def rename(folder_id: ObjectId, name: str) -> dict | None:
-    """Rename a folder. Returns None when the folder does not exist."""
+    """Rename a folder. Returns None when the folder does not exist.
+
+    Raises NameTaken when another folder already has that name.
+    """
+    if await db.folders.find_one({"name": name, "_id": {"$ne": folder_id}}):
+        raise NameTaken
     return await db.folders.find_one_and_update(
         {"_id": folder_id},
         {"$set": {"name": name}},
