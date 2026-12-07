@@ -79,16 +79,17 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from '@playwright/test'
 
-/** Creates a link to a folder through the API and returns its public path. */
+/**
+ * Creates a link to a whole folder through the API and returns its public
+ * path. `protected` makes it a protected link.
+ */
 export async function shareLink(
   admin: Page,
   folder: Folder,
-  photos?: string[],
+  options: { protected?: boolean } = {},
 ): Promise<string> {
   const created = await admin.request.post(`/api/folders/${folder.id}/shares`, {
-    data: photos
-      ? { photo_ids: photos.map((name) => folder.photoIds[name]) }
-      : {},
+    data: options,
   })
   return `/s/${(await created.json()).token}`
 }

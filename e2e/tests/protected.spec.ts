@@ -1,0 +1,128 @@
+import type { Page } from '@playwright/test'
+import { expect, PHOTOS, shareLink, test } from './fixtures'
+
+/** The public path, "/s/<token>", shown on the newest link of the panel. */
+async function newestLink(admin: Page) {
+  const shown = await admin.getByTitle('Copy the full link').first().innerText()
+  return shown.match(/\/s\/\S+/)![0]
+}
+
+/** Checks that a visitor is looking at the protected view of the folder. */
+async function expectProtected(visitor: Page) {
+  await expect(visitor.getByRole('heading', { name: 'summer' })).toBeVisible()
+  for (const name of PHOTOS) {
+    const photo = visitor.getByRole('img', { name })
+    await expect(photo).toHaveAttribute('src', /protected-thumb\.webp/)
+    // the protected thumbnail is 240 px on its longest side, and it loaded
+    await expect
+      .poll(() =>
+        photo.evaluate((img: HTMLImageElement) =>
+          Math.max(img.naturalWidth, img.naturalHeight),
+        ),
+      )
+      .toBe(240)
+  }
+  // nothing to pick and nothing to download
+  await expect(visitor.getByRole('checkbox')).toHaveCount(0)
+  await expect(visitor.getByRole('button', { name: /download/i })).toHaveCount(
+    0,
+  )
+  await expect(visitor.getByRole('button', { name: /select/i })).toHaveCount(0)
+}
+
+test('a link created protected shows watermarked photos and no downloads', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  await admin.goto(summer.path)
+  await admin.getByText('Protected: watermarked, no downloads').click()
+
+  await admin
+    .getByRole('button', { name: 'Create link to the whole folder' })
+    .click()
+
+  await expect(
+    admin.getByText('Whole folder · never expires · protected'),
+  ).toBeVisible()
+  await visitor.goto(await newestLink(admin))
+  await expectProtected(visitor)
+})
+
+test('the enlarged photo of a protected link is the watermarked one', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  await visitor.goto(await shareLink(admin, summer, { protected: true }))
+
+  await visitor.getByRole('button', { name: 'a.jpg' }).click()
+
+  const dialog = visitor.getByRole('dialog')
+  const enlarged = dialog.getByRole('img', { name: 'a.jpg' })
+  await expect(enlarged).toHaveAttribute('src', /protected-preview\.webp/)
+  // the photo of the fixture is 300 px wide: its protected preview is too,
+  // since nothing is ever enlarged
+  await expect
+    .poll(() => enlarged.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(300)
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  // stepping through still works
+  await visitor.keyboard.press('ArrowRight')
+  await expect(dialog.locator('figcaption')).toHaveText('b.jpg · 2 / 3')
+})
+
+test('a link is protected, and freed again, after it was handed out', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  const link = await shareLink(admin, summer)
+  await visitor.goto(link)
+  await expect(
+    visitor.getByRole('button', { name: /Download selected/ }),
+  ).toBeVisible()
+  await admin.goto(summer.path)
+
+  await admin.getByRole('button', { name: 'Protect', exact: true }).click()
+
+  await expect(
+    admin.getByText('Whole folder · never expires · protected'),
+  ).toBeVisible()
+  await visitor.reload()
+  await expectProtected(visitor)
+
+  await admin.getByRole('button', { name: 'Unprotect' }).click()
+
+  await expect(
+    admin.getByRole('button', { name: 'Protect', exact: true }),
+  ).toBeVisible()
+  await visitor.reload()
+  await expect(
+    visitor.getByRole('button', { name: /Download selected/ }),
+  ).toBeVisible()
+  await expect(visitor.getByRole('img', { name: 'a.jpg' })).toHaveAttribute(
+    'src',
+    /\/thumb\.webp/,
+  )
+})
+
+test('asking the server directly does not get past a protected link', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  const link = await shareLink(admin, summer, { protected: true })
+  const photoId = summer.photoIds['a.jpg']
+
+  const download = await visitor.request.get(
+    `/api${link}/photos/${photoId}/download`,
+    { maxRedirects: 0 },
+  )
+  const archive = await visitor.request.post(`/api${link}/zip`, {
+    form: { ids: photoId },
+  })
+
+  expect(download.status()).toBe(403)
+  expect(archive.status()).toBe(403)
+})
