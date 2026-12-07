@@ -24,7 +24,7 @@ export function AdminLayout() {
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between border-b-2 border-border bg-secondary-background px-6 py-4">
-        <Link to="/" className="text-2xl font-heading">
+        <Link to="/admin" className="text-2xl font-heading">
           cherrypic
         </Link>
         <Button variant="neutral" onClick={handleLogout}>

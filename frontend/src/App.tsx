@@ -13,7 +13,7 @@ function App() {
         {/* public: opened by whoever holds a share link */}
         <Route path="/s/:token" element={<Gallery />} />
         {/* every route nested here requires an admin session */}
-        <Route element={<AdminLayout />}>
+        <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Folders />} />
           <Route path="folders/:folderId" element={<Folder />} />
         </Route>

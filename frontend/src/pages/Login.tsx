@@ -16,7 +16,7 @@ export function Login() {
     event.preventDefault()
     try {
       await login(password)
-      navigate('/')
+      navigate('/admin')
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) throw error
       setWrongPassword(true)

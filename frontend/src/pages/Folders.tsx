@@ -25,7 +25,7 @@ export function Folders() {
     const folder = await createFolder(directoryName(images))
     setFolders((current) => [folder, ...current])
     await upload(folder.id, images)
-    navigate(`/folders/${folder.id}`)
+    navigate(`/admin/folders/${folder.id}`)
   }
 
   return (
@@ -43,7 +43,7 @@ export function Folders() {
           {folders.map((folder) => (
             <li key={folder.id}>
               <Link
-                to={`/folders/${folder.id}`}
+                to={`/admin/folders/${folder.id}`}
                 className="block rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
               >
                 <span className="block truncate text-lg font-heading">
