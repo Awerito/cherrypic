@@ -10,6 +10,10 @@ class FolderCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
 
+class FolderRename(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class FolderHome(BaseModel):
     on_home: bool
 

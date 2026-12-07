@@ -60,6 +60,15 @@ async def get(folder_id: ObjectId) -> dict | None:
     return await db.folders.find_one({"_id": folder_id})
 
 
+async def rename(folder_id: ObjectId, name: str) -> dict | None:
+    """Rename a folder. Returns None when the folder does not exist."""
+    return await db.folders.find_one_and_update(
+        {"_id": folder_id},
+        {"$set": {"name": name}},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
 async def delete(folder_id: ObjectId) -> bool:
     """Delete a folder together with its photos and its share links.
 
