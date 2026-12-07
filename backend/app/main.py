@@ -6,14 +6,24 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.core import config, database
 from app.routers import auth, folders, gallery, photos, shares
+from app.services import folders as folders_service
 from app.services import storage
+
+
+async def sweep_hourly():
+    """Clear the leftovers of interrupted uploads, now and every hour."""
+    while True:
+        await folders_service.sweep_abandoned()
+        await asyncio.sleep(3600)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await database.ensure_indexes()
     await asyncio.to_thread(storage.allow_browser_access)
+    sweeper = asyncio.create_task(sweep_hourly())
     yield
+    sweeper.cancel()
 
 
 app = FastAPI(lifespan=lifespan)

@@ -101,6 +101,20 @@ async def delete_if_empty(folder_id: ObjectId) -> bool:
     return await delete(folder_id)
 
 
+async def sweep_abandoned():
+    """Delete what interrupted uploads left behind.
+
+    That is the photos whose upload never finished, and the folders that
+    ended up without any photo.
+    """
+    await photos.delete_abandoned()
+    # ponytail: one count per old folder, turn into an aggregation if the
+    # number of folders makes the sweep slow
+    old = db.folders.find({"created_at": {"$lt": photos.abandoned_before()}})
+    for folder in await old.to_list():
+        await delete_if_empty(folder["_id"])
+
+
 async def get_home() -> dict | None:
     """Return the folder shown on the public home page, if any."""
     return await db.folders.find_one({"on_home": True})

@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from tempfile import TemporaryFile
 
 from botocore.exceptions import ClientError
@@ -8,6 +8,11 @@ from bson import ObjectId
 from app.core.database import db
 from app.schemas.photos import PhotoOut, PhotoUpload
 from app.services import resizer, shares, storage
+
+# a photo is registered right before its file is sent, and the upload URL
+# lasts storage.URL_TTL (1 hour): one still unprocessed after this long will
+# never finish
+ABANDONED_AFTER = timedelta(hours=2)
 
 
 class UploadMissing(Exception):
@@ -99,6 +104,17 @@ async def _remove(photos: list[dict]):
     await asyncio.to_thread(storage.delete_many, keys)
     await db.photos.delete_many({"_id": {"$in": ids}})
     await shares.forget_photos(ids)
+
+
+def abandoned_before() -> datetime:
+    """Return the time before which an unfinished upload counts as abandoned."""
+    return datetime.now(timezone.utc) - ABANDONED_AFTER
+
+
+async def delete_abandoned():
+    """Delete the photos whose upload was started and never finished."""
+    stale = db.photos.find({"ready": False, "created_at": {"$lt": abandoned_before()}})
+    await _remove(await stale.to_list())
 
 
 async def delete_all(folder_id: ObjectId):
