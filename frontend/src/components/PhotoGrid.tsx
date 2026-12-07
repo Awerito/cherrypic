@@ -11,7 +11,7 @@ interface PhotoGridProps {
     selectedIds: Set<string>
     onToggle: (photoId: string) => void
   }
-  /** when given, the photos it accepts get a dashed frame to point them out */
+  /** when given, the photos it accepts get a yellow frame and the rest fade */
   isHighlighted?: (photoId: string) => boolean
 }
 
@@ -36,7 +36,11 @@ export function PhotoGrid({
         return (
           <li
             key={photo.id}
-            className="relative h-48 grow"
+            className={cn(
+              'relative h-48 grow transition-opacity',
+              // while photos are being pointed out, the rest step back
+              isHighlighted && !isHighlighted(photo.id) && 'opacity-30',
+            )}
             style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
           >
             <button
@@ -45,8 +49,7 @@ export function PhotoGrid({
               className={cn(
                 'size-full cursor-zoom-in overflow-hidden rounded-base border-2 border-border',
                 selected && 'outline-4 outline-main',
-                isHighlighted?.(photo.id) &&
-                  'outline-4 outline-offset-2 outline-border outline-dashed',
+                isHighlighted?.(photo.id) && 'outline-4 outline-chart-3',
               )}
             >
               <img

@@ -1,8 +1,7 @@
 import { House } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
-import { shareUrl } from '@/api/shares'
-import { CopyLinkButton } from '@/components/CopyLinkButton'
 import { LifetimeSelect } from '@/components/LifetimeSelect'
+import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
 import { Button } from '@/components/ui/button'
 import { isRunning, type Upload } from '@/hooks/useUploads'
@@ -165,44 +164,13 @@ export function FolderPanel({
           onMouseLeave={() => onHoverShare(null)}
         >
           {shares.map((share) => (
-            <li
+            <ShareRow
               key={share.id}
-              className="flex flex-col gap-1 rounded-base px-1.5 py-1.5 hover:bg-background"
-              onMouseEnter={() => onHoverShare(share)}
-            >
-              <a
-                href={shareUrl(share)}
-                target="_blank"
-                rel="noreferrer"
-                className="truncate text-xs font-heading underline"
-              >
-                {share.id === newestId && (
-                  <span className="mr-1.5 inline-block rounded-base border-2 border-border bg-main px-1 no-underline">
-                    new
-                  </span>
-                )}
-                {shareUrl(share)}
-              </a>
-              <span className="text-xs">
-                {share.photo_count === null
-                  ? 'Whole folder'
-                  : `${plural(share.photo_count, 'photo')} selected`}
-                {' · '}
-                {share.expires_at
-                  ? `expires ${formatDate(share.expires_at)}`
-                  : 'never expires'}
-              </span>
-              <span className="flex gap-2">
-                <CopyLinkButton url={shareUrl(share)} />
-                <Button
-                  variant="neutral"
-                  size="xs"
-                  onClick={() => onRevoke(share)}
-                >
-                  Revoke
-                </Button>
-              </span>
-            </li>
+              share={share}
+              isNew={share.id === newestId}
+              onRevoke={() => onRevoke(share)}
+              onHover={() => onHoverShare(share)}
+            />
           ))}
         </ul>
         {shares.length === 0 && (
