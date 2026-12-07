@@ -47,7 +47,8 @@ export function AdminLayout() {
           Log out
         </Button>
       </header>
-      <main className="mx-auto max-w-6xl p-6">
+      {/* three quarters of the window on a wide screen, all of it on a narrow one */}
+      <main className="mx-auto p-6 lg:w-3/4">
         {/* above the pages, so uploads go on while moving between them */}
         <UploadsProvider>
           <Outlet context={headerSlot satisfies HeaderSlot} />

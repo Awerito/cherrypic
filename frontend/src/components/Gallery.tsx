@@ -133,7 +133,8 @@ export function Gallery({ source, fallback }: GalleryProps) {
 function Page({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+      {/* three quarters of the window on a wide screen, all of it on a narrow one */}
+      <main className="mx-auto flex flex-col gap-6 p-6 lg:w-3/4">
         {children}
       </main>
     </div>
