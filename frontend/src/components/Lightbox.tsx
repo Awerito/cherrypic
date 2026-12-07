@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Photo } from '@/types/photo'
@@ -8,11 +9,22 @@ interface LightboxProps {
   index: number
   /** asks to show another photo, or to close when given null */
   onIndex: (index: number | null) => void
-  /** extra controls for the photo on display, shown in the bar */
+  /** extra controls for the photo on display, shown over its bottom edge */
   actions?: (photo: Photo) => ReactNode
 }
 
-/** Full-screen viewer that steps through the photos with buttons or arrow keys. */
+/**
+ * Controls stay out of the way of the photo: they show while the mouse is
+ * over it, while one of them has keyboard focus, and always on screens
+ * without a mouse, where there is no hover to reveal them.
+ */
+const revealed =
+  'opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 has-focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
+
+/**
+ * Full-screen viewer that steps through the photos with the arrows at its
+ * sides or the arrow keys, and closes with the X, Escape or a click outside.
+ */
 export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
   const photo = photos[index]
   const previous = index > 0 ? index - 1 : null
@@ -32,41 +44,62 @@ export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
       onClose={() => onIndex(null)}
       onKeyDown={handleKeyDown}
       // a click that lands on the dialog itself, not on the photo or the
-      // controls, hit the backdrop or the gap around the content
+      // controls, hit the backdrop or the gap around the photo
       onClick={(event) => {
         if (event.target === event.currentTarget) onIndex(null)
       }}
-      className="m-auto flex max-h-screen max-w-screen flex-col gap-3 bg-transparent p-4 backdrop:bg-overlay"
+      className="m-auto max-h-screen max-w-screen overflow-visible bg-transparent p-4 backdrop:bg-overlay"
     >
-      <img
-        src={photo.preview_url}
-        alt={photo.filename}
-        // 8rem leaves room for the bar of controls below
-        className="max-h-[calc(100vh-8rem)] min-h-0 rounded-base border-2 border-border object-contain"
-      />
-      <div className="flex items-center justify-between gap-3 rounded-base border-2 border-border bg-secondary-background p-2">
+      <figure className="group relative">
+        <img
+          src={photo.preview_url}
+          alt={photo.filename}
+          // 2rem: the padding of the dialog above and below
+          className="max-h-[calc(100vh-2rem)] rounded-base border-2 border-border object-contain"
+        />
+
         <Button
           variant="neutral"
-          disabled={previous === null}
-          onClick={() => previous !== null && onIndex(previous)}
+          size="icon"
+          aria-label="Close"
+          onClick={() => onIndex(null)}
+          className={`absolute top-3 right-3 ${revealed}`}
         >
-          Previous
+          <X />
         </Button>
-        <span className="truncate font-heading">
-          {photo.filename} · {index + 1} / {photos.length}
-        </span>
-        <div className="flex gap-3">
-          {actions?.(photo)}
+
+        {previous !== null && (
           <Button
             variant="neutral"
-            disabled={next === null}
-            onClick={() => next !== null && onIndex(next)}
+            size="icon"
+            aria-label="Previous photo"
+            onClick={() => onIndex(previous)}
+            className={`absolute top-1/2 left-3 -translate-y-1/2 ${revealed}`}
           >
-            Next
+            <ChevronLeft />
           </Button>
-          <Button onClick={() => onIndex(null)}>Close</Button>
-        </div>
-      </div>
+        )}
+        {next !== null && (
+          <Button
+            variant="neutral"
+            size="icon"
+            aria-label="Next photo"
+            onClick={() => onIndex(next)}
+            className={`absolute top-1/2 right-3 -translate-y-1/2 ${revealed}`}
+          >
+            <ChevronRight />
+          </Button>
+        )}
+
+        <figcaption
+          className={`absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 ${revealed}`}
+        >
+          <span className="truncate rounded-base border-2 border-border bg-secondary-background px-2 py-1 text-sm font-heading">
+            {photo.filename} · {index + 1} / {photos.length}
+          </span>
+          {actions && <span className="flex gap-3">{actions(photo)}</span>}
+        </figcaption>
+      </figure>
     </dialog>
   )
 }
