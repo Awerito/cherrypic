@@ -22,7 +22,8 @@ export function useShares(folderId: string) {
 
   /**
    * Creates a link that lasts lifetime milliseconds, or forever when null.
-   * photoIds null shares the whole folder, a list shares only those photos.
+   * photoIds are the photos it shows, null for every photo the folder holds
+   * right now.
    */
   async function create(
     lifetime: number | null,

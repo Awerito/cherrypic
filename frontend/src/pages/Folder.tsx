@@ -186,9 +186,7 @@ export function Folder() {
             selection={{ selectedIds, onToggle: toggle }}
             isHighlighted={
               hoveredShare
-                ? (photoId) =>
-                    hoveredShare.photo_ids === null ||
-                    hoveredShare.photo_ids.includes(photoId)
+                ? (photoId) => hoveredShare.photo_ids.includes(photoId)
                 : undefined
             }
           />

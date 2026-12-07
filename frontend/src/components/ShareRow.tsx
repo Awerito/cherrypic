@@ -54,9 +54,7 @@ export function ShareRow({
         /s/{share.token}
       </button>
       <span className="text-xs">
-        {share.photo_count === null
-          ? 'Whole folder'
-          : `${plural(share.photo_count, 'photo')} selected`}
+        {plural(share.photo_count, 'photo')}
         {' · '}
         {share.expires_at
           ? `expires ${formatDate(share.expires_at)}`

@@ -10,8 +10,8 @@ export const listShares = (folderId: string) =>
 /**
  * Creates a link to the folder.
  *
- * expiresAt null makes a link that never expires. photoIds null makes a
- * link to the whole folder, a list limits the link to those photos. A
+ * expiresAt null makes a link that never expires. photoIds are the photos
+ * the link shows, null for every photo the folder holds right now. A
  * monetized link shows watermarked photos and lets nothing be downloaded.
  */
 export const createShare = (

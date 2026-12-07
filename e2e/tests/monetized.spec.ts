@@ -43,7 +43,7 @@ test('a link created monetized shows watermarked photos and no downloads', async
     .click()
 
   await expect(
-    admin.getByText('Whole folder · never expires · monetized'),
+    admin.getByText('3 photos · never expires · monetized'),
   ).toBeVisible()
   await visitor.goto(await newestLink(admin))
   await expectMonetized(visitor)
@@ -87,7 +87,7 @@ test('a link is monetized, and freed again, after it was handed out', async ({
   await admin.getByRole('button', { name: 'Monetize', exact: true }).click()
 
   await expect(
-    admin.getByText('Whole folder · never expires · monetized'),
+    admin.getByText('3 photos · never expires · monetized'),
   ).toBeVisible()
   await visitor.reload()
   await expectMonetized(visitor)

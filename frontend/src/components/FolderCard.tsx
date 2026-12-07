@@ -22,9 +22,7 @@ function coverPhotos(folder: Folder, upload?: Upload): CoverPhoto[] {
 }
 
 const describeShare = (share: Share) =>
-  (share.photo_count === null
-    ? 'Whole folder'
-    : plural(share.photo_count, 'photo')) +
+  plural(share.photo_count, 'photo') +
   (share.expires_at
     ? `, expires ${formatDate(share.expires_at)}`
     : ', never expires')

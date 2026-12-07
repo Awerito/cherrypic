@@ -93,8 +93,8 @@ export async function storePhoto(admin: Page, folder: Folder, file: string) {
 }
 
 /**
- * Creates a link to a whole folder through the API and returns its public
- * path. `monetized` makes it a monetized link.
+ * Creates a link to every photo a folder holds, through the API, and returns
+ * its public path. `monetized` makes it a monetized link.
  */
 export async function shareLink(
   admin: Page,

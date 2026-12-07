@@ -6,7 +6,7 @@ async function newestLink(admin: import('@playwright/test').Page) {
   return shown.match(/\/s\/\S+/)![0]
 }
 
-test('a link to the whole folder shows all of it to a visitor', async ({
+test('a link made with nothing ticked shows every photo to a visitor', async ({
   admin,
   summer,
   visitor,
@@ -20,7 +20,7 @@ test('a link to the whole folder shows all of it to a visitor', async ({
     .getByRole('button', { name: 'Create link to the whole folder' })
     .click()
 
-  await expect(admin.getByText('Whole folder · never expires')).toBeVisible()
+  await expect(admin.getByText('3 photos · never expires')).toBeVisible()
   await visitor.goto(await newestLink(admin))
   await expect(visitor.getByRole('heading', { name: 'summer' })).toBeVisible()
   await expect(visitor.getByText('3 photos')).toBeVisible()
@@ -58,9 +58,7 @@ test('a link to the ticked photos shows only those', async ({
 
   await admin.getByRole('button', { name: 'Create link to 2 photos' }).click()
 
-  await expect(
-    admin.getByText('2 photos selected · never expires'),
-  ).toBeVisible()
+  await expect(admin.getByText('2 photos · never expires')).toBeVisible()
   await visitor.goto(await newestLink(admin))
   await expect(visitor.getByRole('img', { name: 'a.jpg' })).toBeVisible()
   await expect(visitor.getByRole('img', { name: 'c.jpg' })).toBeVisible()
@@ -81,7 +79,7 @@ test('a link that expires says until when, to the admin and the visitor', async 
     .getByRole('button', { name: 'Create link to the whole folder' })
     .click()
 
-  await expect(admin.getByText(/Whole folder · expires /)).toBeVisible()
+  await expect(admin.getByText(/3 photos · expires /)).toBeVisible()
   await visitor.goto(await newestLink(admin))
   await expect(visitor.getByText(/3 photos · available until /)).toBeVisible()
 })
