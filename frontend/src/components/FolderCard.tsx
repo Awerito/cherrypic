@@ -54,7 +54,12 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
   const rowHeight = cover.length <= 2 ? 'h-full' : 'h-[5.4rem]'
 
   return (
-    <Link to={`/admin/folders/${folder.id}`} className="group block">
+    <Link
+      to={`/admin/folders/${folder.id}`}
+      // shows on hover a name too long to fit under the photos
+      title={folder.name}
+      className="group block"
+    >
       <div className="relative overflow-hidden rounded-base border-2 border-border bg-border shadow-shadow">
         {/* same mosaic as inside the folder, cut to two rows of 5.4rem with
             a 2px gap: rows of one height, each photo in its own proportions */}
@@ -119,10 +124,7 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
       </div>
 
       <div className="mt-2.5 flex items-baseline justify-between gap-3">
-        {/* the title shows on hover a name too long to fit */}
-        <span className="truncate text-lg font-heading" title={folder.name}>
-          {folder.name}
-        </span>
+        <span className="truncate text-lg font-heading">{folder.name}</span>
         <span className="text-xs whitespace-nowrap">
           {upload && upload.failed > 0 && (
             <span className="font-heading text-red-600">
