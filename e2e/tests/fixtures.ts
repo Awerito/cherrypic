@@ -7,6 +7,11 @@ export const SUMMER = path.join(import.meta.dirname, '../fixtures/summer')
 export const PHOTOS = ['a.jpg', 'b.jpg', 'c.jpg']
 /** one more photo, to add to a folder that already exists */
 export const EXTRA = path.join(import.meta.dirname, '../fixtures/extra/d.jpg')
+/** a photo of 2000 x 1500, larger than any version made of it */
+export const LARGE = path.join(
+  import.meta.dirname,
+  '../fixtures/large/wide.jpg',
+)
 
 const PASSWORD = process.env.ADMIN_PASSWORD!
 
@@ -47,27 +52,15 @@ export const test = base.extend<Fixtures>({
   },
 
   summer: async ({ admin }, use) => {
-    // through the API, as the browser does it: register, send the file to
-    // the storage, ask to process it
-    const api = admin.request
-    const created = await api.post('/api/folders', {
+    const created = await admin.request.post('/api/folders', {
       data: { name: 'summer' },
     })
     const { id } = await created.json()
-    const photoIds: Record<string, string> = {}
+    const folder: Folder = { id, path: `/admin/folders/${id}`, photoIds: {} }
     for (const filename of PHOTOS) {
-      const registered = await api.post(`/api/folders/${id}/photos`, {
-        data: { filename, content_type: 'image/jpeg' },
-      })
-      const photo = await registered.json()
-      await api.put(photo.upload_url, {
-        data: fs.readFileSync(path.join(SUMMER, filename)),
-        headers: { 'content-type': 'image/jpeg' },
-      })
-      await api.post(`/api/photos/${photo.id}/complete`)
-      photoIds[filename] = photo.id
+      await storePhoto(admin, folder, path.join(SUMMER, filename))
     }
-    await use({ id, path: `/admin/folders/${id}`, photoIds })
+    await use(folder)
   },
 
   visitor: async ({ browser, baseURL }, use) => {
@@ -78,6 +71,26 @@ export const test = base.extend<Fixtures>({
 })
 
 export { expect } from '@playwright/test'
+
+/**
+ * Stores the image file at `file` in a folder, through the API and as the
+ * browser does it: register it, send the file to the storage, ask to process
+ * it. Notes its id in the folder under its filename.
+ */
+export async function storePhoto(admin: Page, folder: Folder, file: string) {
+  const api = admin.request
+  const filename = path.basename(file)
+  const registered = await api.post(`/api/folders/${folder.id}/photos`, {
+    data: { filename, content_type: 'image/jpeg' },
+  })
+  const photo = await registered.json()
+  await api.put(photo.upload_url, {
+    data: fs.readFileSync(file),
+    headers: { 'content-type': 'image/jpeg' },
+  })
+  await api.post(`/api/photos/${photo.id}/complete`)
+  folder.photoIds[filename] = photo.id
+}
 
 /**
  * Creates a link to a whole folder through the API and returns its public
