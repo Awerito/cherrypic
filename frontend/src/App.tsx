@@ -2,16 +2,18 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AdminLayout } from '@/components/AdminLayout'
 import { Folder } from '@/pages/Folder'
 import { Folders } from '@/pages/Folders'
-import { Gallery } from '@/pages/Gallery'
+import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
+import { Share } from '@/pages/Share'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* public */}
+        <Route path="/" element={<Home />} />
+        <Route path="/s/:token" element={<Share />} />
         <Route path="/login" element={<Login />} />
-        {/* public: opened by whoever holds a share link */}
-        <Route path="/s/:token" element={<Gallery />} />
         {/* every route nested here requires an admin session */}
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Folders />} />

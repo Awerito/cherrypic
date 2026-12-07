@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getGallery, photoDownloadUrl, zipUrl } from '@/api/gallery'
 import { Lightbox } from '@/components/Lightbox'
@@ -7,9 +6,15 @@ import { PhotoGrid } from '@/components/PhotoGrid'
 import { Button, buttonVariants } from '@/components/ui/button'
 import type { Gallery as GalleryData } from '@/types/gallery'
 
-/** Public page behind a share link: browse the photos, pick some, download them. */
-export function Gallery() {
-  const { token } = useParams() as { token: string }
+interface GalleryProps {
+  /** where the gallery comes from: "/home" or "/s/<token>" */
+  source: string
+  /** shown instead of the gallery when the source has nothing to show */
+  fallback: ReactNode
+}
+
+/** Public view of a folder: browse the photos, pick some, download them. */
+export function Gallery({ source, fallback }: GalleryProps) {
   const [gallery, setGallery] = useState<GalleryData | null>(null)
   const [unavailable, setUnavailable] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -17,21 +22,15 @@ export function Gallery() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
 
   useEffect(() => {
-    getGallery(token)
+    getGallery(source)
       .then(setGallery)
       .catch((error) => {
         if (!(error instanceof ApiError && error.status === 404)) throw error
         setUnavailable(true)
       })
-  }, [token])
+  }, [source])
 
-  if (unavailable) {
-    return (
-      <Page>
-        <h1 className="text-3xl">This link has expired or does not exist</h1>
-      </Page>
-    )
-  }
+  if (unavailable) return <Page>{fallback}</Page>
   if (!gallery) return null
 
   function toggle(photoId: string) {
@@ -56,7 +55,7 @@ export function Gallery() {
     if (selectedIds.size !== 1) return
     event.preventDefault()
     const [photoId] = selectedIds
-    location.assign(photoDownloadUrl(token, photoId))
+    location.assign(photoDownloadUrl(source, photoId))
   }
 
   return (
@@ -72,7 +71,7 @@ export function Gallery() {
 
       <form
         method="post"
-        action={zipUrl(token)}
+        action={zipUrl(source)}
         onSubmit={handleDownload}
         className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow"
       >
@@ -107,7 +106,7 @@ export function Gallery() {
                 {selectedIds.has(photo.id) ? 'Selected ✓' : 'Select'}
               </Button>
               <a
-                href={photoDownloadUrl(token, photo.id)}
+                href={photoDownloadUrl(source, photo.id)}
                 className={buttonVariants()}
               >
                 Download
@@ -120,7 +119,7 @@ export function Gallery() {
   )
 }
 
-/** Frame shared by the gallery and its "link unavailable" message. */
+/** Frame shared by the gallery and its fallback. */
 function Page({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">

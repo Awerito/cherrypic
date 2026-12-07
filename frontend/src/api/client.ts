@@ -28,4 +28,6 @@ async function request<T>(
 export const get = <T>(path: string) => request<T>('GET', path)
 export const post = <T = void>(path: string, body?: unknown) =>
   request<T>('POST', path, body)
+export const put = <T>(path: string, body: unknown) =>
+  request<T>('PUT', path, body)
 export const del = (path: string) => request<void>('DELETE', path)

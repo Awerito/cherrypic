@@ -52,6 +52,11 @@ export function Folders() {
                 <span className="text-sm">
                   {new Date(folder.created_at).toLocaleDateString()}
                 </span>
+                {folder.on_home && (
+                  <span className="ml-2 rounded-base border-2 border-border bg-main px-2 text-xs font-heading">
+                    On home
+                  </span>
+                )}
               </Link>
             </li>
           ))}

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
-import { getFolder } from '@/api/folders'
+import { getFolder, setFolderHome } from '@/api/folders'
 import { Dropzone } from '@/components/Dropzone'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
 import { SharePanel } from '@/components/SharePanel'
+import { Checkbox } from '@/components/ui/checkbox'
 import { UploadStatus } from '@/components/UploadStatus'
 import { useUpload } from '@/hooks/useUpload'
 import type { FolderDetail } from '@/types/folder'
@@ -43,9 +44,23 @@ export function Folder() {
     )
   }
 
+  const handleHome = async (onHome: boolean) => {
+    const updated = await setFolderHome(folder.id, onHome)
+    setFolder((current) => current && { ...current, on_home: updated.on_home })
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl">{folder.name}</h1>
+
+      <label className="flex w-fit cursor-pointer items-center gap-3 font-heading">
+        <Checkbox
+          checked={folder.on_home}
+          onCheckedChange={handleHome}
+          className="size-6 bg-secondary-background"
+        />
+        Show on the public home page, free for anyone to download
+      </label>
 
       <SharePanel folderId={folder.id} />
 
