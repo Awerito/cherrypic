@@ -6,6 +6,10 @@ class PhotoCreate(BaseModel):
     content_type: str = Field(pattern=r"^image/")
 
 
+class PhotoSelection(BaseModel):
+    photo_ids: list[str] = Field(min_length=1)
+
+
 class PhotoUpload(BaseModel):
     id: str
     # presigned URL the browser sends the file to with a PUT

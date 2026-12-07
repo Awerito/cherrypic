@@ -104,6 +104,12 @@ async def delete_all(folder_id: ObjectId):
     await _remove(await db.photos.find({"folder_id": folder_id}).to_list())
 
 
+async def delete_selected(folder_id: ObjectId, photo_ids: list[ObjectId]):
+    """Delete the given photos, skipping any that is not in the folder."""
+    selected = db.photos.find({"_id": {"$in": photo_ids}, "folder_id": folder_id})
+    await _remove(await selected.to_list())
+
+
 async def list_ready(folder_id: ObjectId) -> list[dict]:
     """List the processed photos of a folder, ordered by filename."""
     photos = db.photos.find({"folder_id": folder_id, "ready": True})
