@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFolder, deleteFolder, listFolders } from '@/api/folders'
+import { AnnouncementForm } from '@/components/AnnouncementForm'
 import { Dropzone } from '@/components/Dropzone'
 import { FolderCard } from '@/components/FolderCard'
 import { isRunning, useUploads } from '@/hooks/useUploads'
@@ -46,6 +47,8 @@ export function Folders() {
 
   return (
     <div className="flex flex-col gap-8">
+      <AnnouncementForm />
+
       <Dropzone directory onImages={handleDirectory}>
         Drop a folder of photos here, or click to choose one
       </Dropzone>
