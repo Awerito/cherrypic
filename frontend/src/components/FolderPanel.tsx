@@ -115,27 +115,48 @@ export function FolderPanel({
         {upload && <UploadLine upload={upload} />}
       </section>
 
+      {/* sits right above Share: what is selected is what gets shared */}
+      <section className={section}>
+        <h2 className={heading}>Selection</h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="font-heading">
+            {selectedCount} of {folder.photos.length} selected
+          </p>
+          <span className="flex gap-3 text-xs">
+            {!everySelected && (
+              <button
+                type="button"
+                className="cursor-pointer underline"
+                onClick={onSelectAll}
+              >
+                Select all
+              </button>
+            )}
+            {selectedCount > 0 && (
+              <button
+                type="button"
+                className="cursor-pointer underline"
+                onClick={onClearSelection}
+              >
+                Clear
+              </button>
+            )}
+          </span>
+        </div>
+        {selectedCount > 0 && (
+          <Button variant="danger" onClick={onDeleteSelected}>
+            Delete {plural(selectedCount, 'photo')}
+          </Button>
+        )}
+      </section>
+
       <section className={section}>
         <h2 className={heading}>Share</h2>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-heading">
-            {selectedCount === 0
-              ? 'The whole folder'
-              : `${selectedCount} selected`}
-          </p>
-          <button
-            type="button"
-            className="cursor-pointer text-xs underline"
-            onClick={everySelected ? onClearSelection : onSelectAll}
-          >
-            {everySelected ? 'Clear selection' : 'Select all'}
-          </button>
-        </div>
         <LifetimeSelect value={lifetime} onChange={setLifetime} />
         <Button onClick={handleCreate}>
           {selectedCount === 0
             ? 'Create link to the whole folder'
-            : `Create link to these ${selectedCount}`}
+            : `Create link to ${plural(selectedCount, 'photo')}`}
         </Button>
 
         {/* many links scroll here instead of making the panel grow */}
@@ -188,18 +209,6 @@ export function FolderPanel({
           <p className="text-xs">Nobody else can see this folder yet</p>
         )}
       </section>
-
-      {selectedCount > 0 && (
-        <section className={section}>
-          <h2 className={heading}>Selection</h2>
-          <Button variant="neutral" onClick={onClearSelection}>
-            Clear selection
-          </Button>
-          <Button variant="danger" onClick={onDeleteSelected}>
-            Delete these {selectedCount}
-          </Button>
-        </section>
-      )}
 
       <section className={cn(section, 'rounded-b-base bg-chart-2/15')}>
         <h2 className={heading}>Danger</h2>
