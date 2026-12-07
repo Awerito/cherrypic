@@ -54,7 +54,7 @@ async def test_new_documents_are_written_at_the_current_version(
 async def test_a_folder_in_an_old_shape_is_brought_to_version_2(old, on_home):
     await db.folders.insert_one(dict(old))
 
-    await upgrades.run()
+    await upgrades.folders_to_2()
 
     assert await stored("folders", "Summer") == {
         "schema_version": 2,
@@ -72,7 +72,101 @@ async def test_an_upgraded_folder_is_read_like_any_other(admin):
     detail = await admin.get(f"/folders/{folder['_id']}")
 
     assert detail.status_code == 200
-    assert detail.json()["on_home"] is False
+    assert detail.json()["name"] == "Summer"
+
+
+async def to_folder_version_2(folder_id: str, on_home: bool):
+    """Put a folder back in the shape folders had at version 2.
+
+    That is: saying itself whether it is on the home page.
+    """
+    await db.folders.update_one(
+        {"_id": ObjectId(folder_id)},
+        {"$set": {"schema_version": 2, "on_home": on_home}},
+    )
+
+
+async def test_a_folder_that_was_on_the_home_page_leaves_a_link_on_top_of_it(
+    visitor, summer
+):
+    await to_folder_version_2(summer["id"], on_home=True)
+
+    await upgrades.run()
+
+    # the folder no longer says anything about the home page
+    assert await stored("folders", "Summer") == {
+        "schema_version": 3,
+        "name": "Summer",
+        "created_at": (await db.folders.find_one())["created_at"],
+    }
+    # and anyone still finds its photos there, free, as before
+    [album] = (await visitor.get("/storefront")).json()["albums"]
+    assert album == album | {
+        "title": "Summer",
+        "monetized": False,
+        "on_top": True,
+        "photo_count": 3,
+        "free_count": 3,
+    }
+    gallery = await visitor.get(f"/s/{album['token']}")
+    assert [photo["filename"] for photo in gallery.json()["photos"]] == [
+        "a.jpg",
+        "b.jpg",
+        "c.jpg",
+    ]
+    share = await db.shares.find_one()
+    assert (share["expires_at"], share["schema_version"]) == (None, versions.SHARES)
+
+
+async def test_a_folder_that_was_off_the_home_page_leaves_no_link(summer):
+    await to_folder_version_2(summer["id"], on_home=False)
+
+    await upgrades.run()
+
+    assert "on_home" not in await db.folders.find_one()
+    assert await db.shares.count_documents({}) == 0
+
+
+async def test_a_folder_on_the_home_page_with_no_stored_photo_leaves_no_link(
+    create_folder,
+):
+    folder = await create_folder("Summer")
+    await to_folder_version_2(folder["id"], on_home=True)
+
+    await upgrades.run()
+
+    assert (await db.folders.find_one())["schema_version"] == 3
+    assert await db.shares.count_documents({}) == 0
+
+
+async def test_the_link_of_a_folder_goes_under_a_link_already_on_top(
+    visitor, summer, create_folder, store_photo, create_share
+):
+    winter = await create_folder("Winter")
+    await store_photo(winter["id"])
+    on_top = await create_share(winter["id"], on_home=True, on_top=True)
+    await to_folder_version_2(summer["id"], on_home=True)
+
+    await upgrades.run()
+
+    albums = (await visitor.get("/storefront")).json()["albums"]
+    assert [(album["title"], album["on_top"]) for album in albums] == [
+        ("Winter", True),
+        ("Summer", False),
+    ]
+    assert albums[0]["token"] == on_top["token"]
+
+
+async def test_upgrading_a_folder_again_does_not_leave_a_second_link(summer):
+    await to_folder_version_2(summer["id"], on_home=True)
+    await upgrades.run()
+    # as if the first run had stopped right before marking the folder
+    await to_folder_version_2(summer["id"], on_home=True)
+
+    await upgrades.run()
+
+    assert await db.shares.count_documents({}) == 1
+    assert (await db.shares.find_one())["on_top"] is True
 
 
 async def test_upgrading_twice_changes_nothing_the_second_time():

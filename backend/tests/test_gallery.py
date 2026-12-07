@@ -221,36 +221,6 @@ async def test_photos_with_the_same_name_do_not_overwrite_each_other_in_a_zip(
     assert ZipFile(io.BytesIO(response.content)).namelist() == ["a.jpg", "a (2).jpg"]
 
 
-async def test_the_home_page_is_empty_until_a_folder_is_put_on_it(visitor, summer):
-    assert (await visitor.get("/home")).status_code == 404
-
-
-async def test_the_home_page_shows_its_folder_to_anyone(admin, visitor, summer):
-    await admin.put(f"/folders/{summer['id']}/home", json={"on_home": True})
-    photo_id = summer["photos"]["a.jpg"]["id"]
-
-    response = await visitor.get("/home")
-
-    assert response.status_code == 200
-    assert response.headers["cache-control"] == "no-store"
-    assert response.json()["name"] == "Summer"
-    assert filenames(response.json()) == ["a.jpg", "b.jpg", "c.jpg"]
-    download = await visitor.get(f"/home/photos/{photo_id}/download")
-    assert download.status_code == 307
-    archive = await zip_of(visitor, "/home", [photo_id])
-    assert ZipFile(io.BytesIO(archive.content)).namelist() == ["a.jpg"]
-
-
-async def test_a_folder_taken_off_the_home_page_stops_being_public(
-    admin, visitor, summer
-):
-    await admin.put(f"/folders/{summer['id']}/home", json={"on_home": True})
-
-    await admin.put(f"/folders/{summer['id']}/home", json={"on_home": False})
-
-    assert (await visitor.get("/home")).status_code == 404
-
-
 async def test_a_monetized_link_shows_watermarked_photos_with_their_tint(
     visitor, summer, create_share
 ):
@@ -398,12 +368,3 @@ async def test_a_monetized_link_to_a_selection_shows_only_those_photos(
 
     assert filenames(gallery) == ["a.jpg"]
     assert gallery["photos"][0]["tint"] is not None
-
-
-async def test_the_home_page_is_never_monetized(admin, visitor, summer):
-    await admin.put(f"/folders/{summer['id']}/home", json={"on_home": True})
-
-    gallery = (await visitor.get("/home")).json()
-
-    assert gallery["monetized"] is False
-    assert all(photo["tint"] is None for photo in gallery["photos"])

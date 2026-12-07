@@ -1,6 +1,7 @@
 import asyncio
+import secrets
 
-from app.core import versions
+from app.core import clock, versions
 from app.core.database import db
 from app.services import photos
 
@@ -12,6 +13,45 @@ async def folders_to_2():
         old | {"on_home": {"$exists": False}}, {"$set": {"on_home": False}}
     )
     await db.folders.update_many(old, {"$set": {"schema_version": 2}})
+
+
+async def folders_to_3():
+    """Take the home page out of the folders: it belongs to the links.
+
+    A folder that was on the home page leaves a link that is on it instead,
+    free and with no end, showing every photo the folder holds right now. It
+    goes on top unless another link already is. A folder with no stored
+    photo leaves none: a link shows photos.
+    """
+    for folder in await db.folders.find(versions.at(2)).to_list():
+        ready = await photos.list_ready(folder["_id"])
+        if folder["on_home"] and ready:
+            taken = await db.shares.find_one(
+                {"on_top": True, "_id": {"$ne": folder["_id"]}}
+            )
+            share = {
+                # the id of the folder: a run that stopped before marking the
+                # folder writes this same link again, not a second one
+                "_id": folder["_id"],
+                "schema_version": 3,
+                "folder_id": folder["_id"],
+                "token": secrets.token_urlsafe(16),
+                "expires_at": None,
+                "photo_ids": [photo["_id"] for photo in ready],
+                "cover_ids": [],
+                "monetized": False,
+                "title": "",
+                "event_date": None,
+                "place": "",
+                "on_home": True,
+                "on_top": not taken,
+                "created_at": clock.now(),
+            }
+            await db.shares.replace_one({"_id": share["_id"]}, share, upsert=True)
+        await db.folders.update_one(
+            {"_id": folder["_id"]},
+            {"$set": {"schema_version": 3}, "$unset": {"on_home": ""}},
+        )
 
 
 async def photos_to_2():
@@ -70,6 +110,7 @@ async def shares_to_3():
 # stops halfway carries on from where it was when it runs again
 STEPS = {
     ("folders", 1): folders_to_2,
+    ("folders", 2): folders_to_3,
     ("photos", 1): photos_to_2,
     ("shares", 1): shares_to_2,
     ("shares", 2): shares_to_3,

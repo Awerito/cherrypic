@@ -1,7 +1,7 @@
 # Schema version of each collection: what new documents are written with, and
 # the only shape the application reads. Raising one needs the upgrade that
 # takes the stored documents there, in app/services/upgrades.py
-FOLDERS = 2
+FOLDERS = 3
 PHOTOS = 2
 SHARES = 3
 ANNOUNCEMENTS = 1

@@ -28,7 +28,6 @@ async def to_out(folder: dict) -> FolderOut:
     return FolderOut(
         id=str(folder["_id"]),
         name=folder["name"],
-        on_home=folder["on_home"],
         created_at=folder["created_at"],
         photo_count=photo_count,
         cover=[
@@ -60,7 +59,6 @@ async def create(name: str) -> dict:
     folder = {
         "schema_version": versions.FOLDERS,
         "name": await _free_name(name),
-        "on_home": False,
         "created_at": clock.now(),
     }
     await db.folders.insert_one(folder)
@@ -131,25 +129,3 @@ async def sweep_abandoned():
     old = db.folders.find({"created_at": {"$lt": photos.abandoned_before()}})
     for folder in await old.to_list():
         await delete_if_empty(folder["_id"])
-
-
-async def get_home() -> dict | None:
-    """Return the folder shown on the public home page, if any."""
-    return await db.folders.find_one({"on_home": True})
-
-
-async def set_home(folder_id: ObjectId, on_home: bool) -> dict | None:
-    """Put a folder on the home page or take it off.
-
-    Only one folder is on the home page at a time: putting one there takes
-    the previous one off. Returns None when the folder does not exist.
-    """
-    if on_home:
-        await db.folders.update_many(
-            {"on_home": True, "_id": {"$ne": folder_id}}, {"$set": {"on_home": False}}
-        )
-    return await db.folders.find_one_and_update(
-        {"_id": folder_id},
-        {"$set": {"on_home": on_home}},
-        return_document=ReturnDocument.AFTER,
-    )

@@ -18,7 +18,6 @@ async def names_listed(admin) -> list[str]:
         ("GET", f"/folders/{MISSING}"),
         ("DELETE", f"/folders/{MISSING}"),
         ("PUT", f"/folders/{MISSING}/name"),
-        ("PUT", f"/folders/{MISSING}/home"),
     ],
 )
 async def test_folders_are_for_the_admin_only(visitor, method, path):
@@ -27,11 +26,10 @@ async def test_folders_are_for_the_admin_only(visitor, method, path):
     assert response.status_code == 401
 
 
-async def test_a_new_folder_starts_empty_and_off_the_home_page(create_folder):
+async def test_a_new_folder_starts_empty(create_folder):
     folder = await create_folder("Summer")
 
     assert folder["name"] == "Summer"
-    assert folder["on_home"] is False
     assert folder["photo_count"] == 0
     assert folder["cover"] == []
     assert folder["shares"] == []
@@ -133,8 +131,6 @@ async def test_a_folder_that_does_not_exist_is_not_found(admin):
     assert (await admin.delete(f"/folders/{MISSING}")).status_code == 404
     renamed = await admin.put(f"/folders/{MISSING}/name", json={"name": "Any"})
     assert renamed.status_code == 404
-    on_home = await admin.put(f"/folders/{MISSING}/home", json={"on_home": True})
-    assert on_home.status_code == 404
 
 
 async def test_a_folder_can_be_renamed(admin, create_folder):
@@ -176,26 +172,6 @@ async def test_a_rename_needs_a_name_of_1_to_200_characters(admin, create_folder
     renamed = await admin.put(f"/folders/{folder['id']}/name", json={"name": name})
 
     assert renamed.status_code == 422
-
-
-async def test_only_one_folder_is_on_the_home_page(admin, create_folder):
-    summer = await create_folder("Summer")
-    winter = await create_folder("Winter")
-    await admin.put(f"/folders/{summer['id']}/home", json={"on_home": True})
-
-    await admin.put(f"/folders/{winter['id']}/home", json={"on_home": True})
-
-    assert (await admin.get(f"/folders/{summer['id']}")).json()["on_home"] is False
-    assert (await admin.get(f"/folders/{winter['id']}")).json()["on_home"] is True
-
-
-async def test_a_folder_can_be_taken_off_the_home_page(admin, create_folder):
-    folder = await create_folder("Summer")
-    await admin.put(f"/folders/{folder['id']}/home", json={"on_home": True})
-
-    await admin.put(f"/folders/{folder['id']}/home", json={"on_home": False})
-
-    assert (await admin.get(f"/folders/{folder['id']}")).json()["on_home"] is False
 
 
 async def test_deleting_a_folder_deletes_its_photos_files_and_links(

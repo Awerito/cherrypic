@@ -49,7 +49,6 @@ for router in (
     shares.router,
     announcements.router,
     storefront.router,
-    gallery.share_router,
-    gallery.home_router,
+    gallery.router,
 ):
     app.include_router(router, prefix="/api")

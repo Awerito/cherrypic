@@ -4,13 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.security import require_admin
 from app.routers.ids import object_id
-from app.schemas.folders import (
-    FolderCreate,
-    FolderDetail,
-    FolderHome,
-    FolderOut,
-    FolderRename,
-)
+from app.schemas.folders import FolderCreate, FolderDetail, FolderOut, FolderRename
 from app.services import folders, photos
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -40,15 +34,6 @@ async def rename_folder(folder_id: str, body: FolderRename) -> FolderOut:
         folder = await folders.rename(object_id(folder_id), body.name)
     except folders.NameTaken:
         raise HTTPException(409, "name taken")
-    if not folder:
-        raise HTTPException(404)
-    return await folders.to_out(folder)
-
-
-@router.put("/folders/{folder_id}/home")
-async def set_folder_home(folder_id: str, body: FolderHome) -> FolderOut:
-    """Show the folder on the public home page, or stop showing it."""
-    folder = await folders.set_home(object_id(folder_id), body.on_home)
     if not folder:
         raise HTTPException(404)
     return await folders.to_out(folder)
