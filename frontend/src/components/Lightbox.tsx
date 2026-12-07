@@ -18,6 +18,8 @@ interface LightboxProps<P extends Photo> {
   }
   /** when given, what it returns is laid over the photo on display */
   overlay?: (photo: P) => ReactNode
+  /** when given, what it returns is added to the line under the photo */
+  caption?: (photo: P) => string
 }
 
 /**
@@ -48,6 +50,7 @@ export function Lightbox<P extends Photo>({
   onIndex,
   selection,
   overlay,
+  caption,
 }: LightboxProps<P>) {
   const photo = photos[index]
   const selected = selection?.selectedIds.has(photo.id) ?? false
@@ -150,6 +153,7 @@ export function Lightbox<P extends Photo>({
           className={`absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-base border-2 border-border bg-secondary-background px-2 py-1 text-sm font-heading ${revealed}`}
         >
           {photo.filename} · {index + 1} / {photos.length}
+          {caption && ` · ${caption(photo)}`}
         </figcaption>
       </figure>
     </dialog>

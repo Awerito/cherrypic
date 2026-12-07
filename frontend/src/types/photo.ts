@@ -21,8 +21,13 @@ export interface Tint {
 /** A photo as a visitor gets it. */
 export interface GalleryPhoto extends Photo {
   /**
-   * On a monetized link the two URLs lead to black and white, watermarked
-   * versions, and this carries the colours. Null on any other link.
+   * True when the two URLs lead to the photo as it is, and it can be
+   * downloaded. False only on a monetized link, for photos not on its cover.
+   */
+  free: boolean
+  /**
+   * When not free, the two URLs lead to black and white, watermarked
+   * versions, and this carries the colours. Null for a free photo.
    */
   tint: Tint | null
 }

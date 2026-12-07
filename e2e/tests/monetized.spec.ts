@@ -70,7 +70,62 @@ test('the enlarged photo of a monetized link is the watermarked one', async ({
   await expect(dialog.getByRole('checkbox')).toHaveCount(0)
   // stepping through still works
   await visitor.keyboard.press('ArrowRight')
-  await expect(dialog.locator('figcaption')).toHaveText('b.jpg · 2 / 3')
+  // the line under the photo says it is a preview, and how large the
+  // original is
+  await expect(dialog.locator('figcaption')).toHaveText(
+    'b.jpg · 2 / 3 · preview · original 200 × 300 px',
+  )
+})
+
+test('a monetized link gives its cover away as free samples', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  const link = await shareLink(admin, summer, {
+    monetized: true,
+    cover_ids: [summer.photoIds['b.jpg']],
+  })
+
+  await visitor.goto(link)
+
+  await expect(visitor.getByText('3 photos · 1 free sample')).toBeVisible()
+  // what is seen is told apart from what is got, with the size of the
+  // largest original among the photos that are not free
+  await expect(visitor.getByText('What you see here')).toBeVisible()
+  await expect(visitor.getByText(/up to 300 × 300 px/)).toBeVisible()
+  // the sample apart, as the photo is, and the rest watermarked
+  await expect(
+    visitor.getByRole('heading', { name: 'Free samples · 1' }),
+  ).toBeVisible()
+  await expect(
+    visitor.getByRole('heading', { name: 'The album · 2 more' }),
+  ).toBeVisible()
+  await expect(
+    visitor.getByRole('button', { name: 'b.jpg' }).getByRole('img'),
+  ).toHaveAttribute('src', /\/thumb\.webp/)
+  await expect(
+    visitor.getByRole('button', { name: 'a.jpg' }).getByRole('img'),
+  ).toHaveAttribute('src', /protected-thumb\.webp/)
+  // only the sample can be picked, and it downloads
+  await expect(visitor.getByRole('checkbox')).toHaveCount(1)
+  await visitor.getByRole('checkbox', { name: 'Select b.jpg' }).click()
+  const saved = visitor.waitForEvent('download')
+  await visitor.getByRole('button', { name: 'Download selected (1)' }).click()
+  expect((await saved).suggestedFilename()).toBe('b.jpg')
+
+  // enlarged, the sample comes first and each photo says what it is
+  await visitor.getByRole('button', { name: 'b.jpg' }).click()
+  const dialog = visitor.getByRole('dialog')
+  await expect(dialog.locator('figcaption')).toHaveText(
+    'b.jpg · 1 / 3 · free sample',
+  )
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1)
+  await visitor.keyboard.press('ArrowRight')
+  await expect(dialog.locator('figcaption')).toHaveText(
+    'a.jpg · 2 / 3 · preview · original 300 × 200 px',
+  )
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
 })
 
 test('a link is monetized, and freed again, after it was handed out', async ({

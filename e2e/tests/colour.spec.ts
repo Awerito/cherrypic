@@ -140,7 +140,7 @@ test('the lamp shows the colour of whichever photo is enlarged', async ({
 
   await visitor.keyboard.press('ArrowRight')
   await visitor.keyboard.press('ArrowRight')
-  await expect(dialog.locator('figcaption')).toHaveText('c.jpg · 3 / 3')
+  await expect(dialog.locator('figcaption')).toContainText('c.jpg · 3 / 3')
   await dialog.locator('figure').hover()
 
   const lit = await paint(dialog.locator('canvas'))
