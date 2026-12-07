@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useNavigate } from 'react-router'
 import { hasSession, logout } from '@/api/auth'
 import { Button } from '@/components/ui/button'
 import { UploadsProvider } from '@/components/UploadsProvider'
+import { clearPhotoCache } from '@/lib/photoCache'
 
 /**
  * What the admin pages receive from their frame through useOutletContext:
@@ -27,6 +28,8 @@ export function AdminLayout() {
 
   async function handleLogout() {
     await logout()
+    // leaves no photo behind on a computer that is not the admin's
+    await clearPhotoCache()
     navigate('/login')
   }
 
