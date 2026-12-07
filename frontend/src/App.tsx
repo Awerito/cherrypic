@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AdminLayout } from '@/components/AdminLayout'
+import { Folders } from '@/pages/Folders'
 import { Login } from '@/pages/Login'
 
 function App() {
@@ -8,7 +9,9 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         {/* every route nested here requires an admin session */}
-        <Route path="/" element={<AdminLayout />} />
+        <Route element={<AdminLayout />}>
+          <Route index element={<Folders />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   )
