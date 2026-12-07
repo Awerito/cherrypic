@@ -19,7 +19,19 @@ export function Folders() {
   // loads the list, and again whenever an upload starts or finishes, so
   // photo counts and covers reflect what was stored
   useEffect(() => {
-    listFolders().then(setFolders)
+    listFolders().then((listed) => {
+      const listedIds = new Set(listed.map(({ id }) => id))
+      // the list leaves out a folder until its first photo is stored: one
+      // just created here stays on screen while its upload runs
+      const starting = (folder: Folder) =>
+        !listedIds.has(folder.id) &&
+        uploads[folder.id] !== undefined &&
+        isRunning(uploads[folder.id])
+      setFolders((current) => [...current.filter(starting), ...listed])
+    })
+    // uploads changes identity on every progress tick: runningCount is the
+    // part of it this effect reacts to
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runningCount])
 
   async function handleDirectory(images: File[]) {
