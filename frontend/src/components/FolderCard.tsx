@@ -119,7 +119,10 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
       </div>
 
       <div className="mt-2.5 flex items-baseline justify-between gap-3">
-        <span className="truncate text-lg font-heading">{folder.name}</span>
+        {/* the title shows on hover a name too long to fit */}
+        <span className="truncate text-lg font-heading" title={folder.name}>
+          {folder.name}
+        </span>
         <span className="text-xs whitespace-nowrap">
           {upload && upload.failed > 0 && (
             <span className="font-heading text-red-600">
