@@ -56,8 +56,14 @@ async def create(name: str) -> dict:
 
 
 async def list_all() -> list[dict]:
-    """List every folder, newest first."""
-    return await db.folders.find().sort("created_at", -1).to_list()
+    """List the folders that hold a stored photo, newest first.
+
+    A folder whose first photo is still being uploaded is left out: empty
+    folders do not exist.
+    """
+    with_photos = await db.photos.distinct("folder_id", {"ready": True})
+    listed = db.folders.find({"_id": {"$in": with_photos}})
+    return await listed.sort("created_at", -1).to_list()
 
 
 async def get(folder_id: ObjectId) -> dict | None:
