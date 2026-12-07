@@ -1,7 +1,10 @@
 const HOUR = 60 * 60 * 1000
 
-/** lifetimes offered for a new link, in milliseconds, null for no expiry */
-const LIFETIMES = [
+/** how long a link lasts: milliseconds, null for ever, 'keep' for no change */
+export type Lifetime = number | null | 'keep'
+
+/** lifetimes offered for a link, null for no expiry */
+const LIFETIMES: { label: string; duration: Lifetime }[] = [
   { label: 'Never expires', duration: null },
   { label: 'Expires in 1 hour', duration: HOUR },
   { label: 'Expires in 1 day', duration: 24 * HOUR },
@@ -10,24 +13,31 @@ const LIFETIMES = [
 ]
 
 interface LifetimeSelectProps {
-  /** chosen lifetime in milliseconds, null for a link that never expires */
-  value: number | null
-  onChange: (lifetime: number | null) => void
+  value: Lifetime
+  onChange: (lifetime: Lifetime) => void
+  /**
+   * When given, a first option that leaves the end of the link where it is,
+   * shown with this text.
+   */
+  keep?: string
 }
 
-/** Dropdown to choose how long a new share link lasts. */
-export function LifetimeSelect({ value, onChange }: LifetimeSelectProps) {
+/** Dropdown to choose how long a share link lasts from now. */
+export function LifetimeSelect({ value, onChange, keep }: LifetimeSelectProps) {
+  const options = keep
+    ? [{ label: keep, duration: 'keep' as const }, ...LIFETIMES]
+    : LIFETIMES
   return (
     <select
       aria-label="Link lifetime"
       // options are keyed by position because a duration can be null
-      value={LIFETIMES.findIndex(({ duration }) => duration === value)}
+      value={options.findIndex(({ duration }) => duration === value)}
       onChange={(event) =>
-        onChange(LIFETIMES[Number(event.target.value)].duration)
+        onChange(options[Number(event.target.value)].duration)
       }
       className="rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-base"
     >
-      {LIFETIMES.map(({ label }, index) => (
+      {options.map(({ label }, index) => (
         <option key={label} value={index}>
           {label}
         </option>

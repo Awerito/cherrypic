@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate, useOutletContext, useParams } from 'react-router'
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from 'react-router'
 import { ApiError } from '@/api/client'
 import {
   deleteFolder,
@@ -11,10 +16,12 @@ import {
 import { deletePhotos } from '@/api/photos'
 import type { HeaderSlot } from '@/components/AdminLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { CoverStar } from '@/components/CoverStar'
 import { FolderName } from '@/components/FolderName'
 import { FolderPanel } from '@/components/FolderPanel'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
+import { Button } from '@/components/ui/button'
 import { useShares } from '@/hooks/useShares'
 import { useUploads } from '@/hooks/useUploads'
 import { plural } from '@/lib/format'
@@ -50,6 +57,8 @@ export function Folder() {
   const { uploads, start } = useUploads()
   const shares = useShares(folderId)
   const navigate = useNavigate()
+  // what the page of a link leaves when it comes back here after creating it
+  const arrival = useLocation().state as { newestId?: string } | null
   const headerSlot = useOutletContext<HeaderSlot>()
 
   // upload into this folder, possibly started from the folder list
@@ -180,16 +189,69 @@ export function Folder() {
         {folder.photos.length === 0 ? (
           <p>Photos show up here as they finish uploading</p>
         ) : (
-          <PhotoGrid
-            photos={folder.photos}
-            onOpen={setOpenIndex}
-            selection={{ selectedIds, onToggle: toggle }}
-            isHighlighted={
-              hoveredShare
-                ? (photoId) => hoveredShare.photo_ids.includes(photoId)
-                : undefined
-            }
-          />
+          <>
+            {/* right over the photos: what is ticked on them, and what to do
+                with it */}
+            <div className="mb-3 flex min-h-8 flex-wrap items-center gap-3 text-sm">
+              <b>
+                {selectedIds.size} of {folder.photos.length} selected
+              </b>
+              {selectedIds.size < folder.photos.length && (
+                <button
+                  type="button"
+                  className="cursor-pointer text-xs underline"
+                  onClick={() =>
+                    setSelectedIds(new Set(folder.photos.map(({ id }) => id)))
+                  }
+                >
+                  Select all
+                </button>
+              )}
+              {selectedIds.size > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className="cursor-pointer text-xs underline"
+                    onClick={() => setSelectedIds(new Set())}
+                  >
+                    Clear
+                  </button>
+                  <Button
+                    variant="danger"
+                    size="xs"
+                    onClick={() => setConfirming('photos')}
+                  >
+                    Delete {plural(selectedIds.size, 'photo')}
+                  </Button>
+                </>
+              )}
+            </div>
+            <PhotoGrid
+              photos={folder.photos}
+              onOpen={setOpenIndex}
+              selection={{ selectedIds, onToggle: toggle }}
+              // while a link is pointed at, its photos are framed and the
+              // rest step back; otherwise the ticked ones are framed
+              frame={(photoId) =>
+                hoveredShare
+                  ? hoveredShare.photo_ids.includes(photoId)
+                    ? 'pointed'
+                    : undefined
+                  : selectedIds.has(photoId)
+                    ? 'picked'
+                    : undefined
+              }
+              isDimmed={(photoId) =>
+                hoveredShare !== null &&
+                !hoveredShare.photo_ids.includes(photoId)
+              }
+              corner={(photo) =>
+                hoveredShare?.cover_ids.includes(photo.id) && (
+                  <CoverStar filename={photo.filename} starred />
+                )
+              }
+            />
+          </>
         )}
       </div>
 
@@ -197,24 +259,21 @@ export function Folder() {
         folder={folder}
         upload={upload}
         shares={shares.shares}
+        newestId={arrival?.newestId}
         selectedCount={selectedIds.size}
         onHome={handleHome}
         onAddPhotos={addPhotos}
-        onCreateLink={(lifetime, isMonetized) =>
-          shares.create(
-            lifetime,
-            selectedIds.size === 0 ? null : [...selectedIds],
-            isMonetized,
-          )
+        onNewLink={() =>
+          // the link starts with what is ticked, or with every photo
+          navigate('links/new', {
+            state: {
+              photoIds: folder.photos
+                .map(({ id }) => id)
+                .filter((id) => selectedIds.size === 0 || selectedIds.has(id)),
+            },
+          })
         }
-        onMonetize={shares.monetize}
-        onRevoke={shares.revoke}
         onHoverShare={setHoveredShare}
-        onSelectAll={() =>
-          setSelectedIds(new Set(folder.photos.map(({ id }) => id)))
-        }
-        onClearSelection={() => setSelectedIds(new Set())}
-        onDeleteSelected={() => setConfirming('photos')}
         onDeleteFolder={() => setConfirming('folder')}
       />
 

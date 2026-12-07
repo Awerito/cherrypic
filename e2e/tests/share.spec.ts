@@ -17,8 +17,9 @@ test('a link made with nothing ticked shows every photo to a visitor', async ({
   ).toBeVisible()
 
   await admin
-    .getByRole('button', { name: 'Create link to the whole folder' })
+    .getByRole('button', { name: 'Create link to all 3 photos' })
     .click()
+  await admin.getByRole('button', { name: 'Create link', exact: true }).click()
 
   await expect(admin.getByText('3 photos · never expires')).toBeVisible()
   await visitor.goto(await newestLink(admin))
@@ -57,6 +58,8 @@ test('a link to the ticked photos shows only those', async ({
   await expect(admin.getByText('2 of 3 selected')).toBeVisible()
 
   await admin.getByRole('button', { name: 'Create link to 2 photos' }).click()
+  await expect(admin.getByText('2 of 3 photos in this link')).toBeVisible()
+  await admin.getByRole('button', { name: 'Create link', exact: true }).click()
 
   await expect(admin.getByText('2 photos · never expires')).toBeVisible()
   await visitor.goto(await newestLink(admin))
@@ -72,12 +75,13 @@ test('a link that expires says until when, to the admin and the visitor', async 
 }) => {
   await admin.goto(summer.path)
   await admin
+    .getByRole('button', { name: 'Create link to all 3 photos' })
+    .click()
+  await admin
     .getByRole('combobox', { name: 'Link lifetime' })
     .selectOption('Expires in 1 day')
 
-  await admin
-    .getByRole('button', { name: 'Create link to the whole folder' })
-    .click()
+  await admin.getByRole('button', { name: 'Create link', exact: true }).click()
 
   await expect(admin.getByText(/3 photos · expires /)).toBeVisible()
   await visitor.goto(await newestLink(admin))
@@ -124,8 +128,9 @@ test('a revoked link shows nothing the next time it is opened', async ({
   await visitor.goto(link)
   await expect(visitor.getByRole('img', { name: 'a.jpg' })).toBeVisible()
   await admin.goto(summer.path)
+  await admin.getByRole('link', { name: 'Open' }).click()
 
-  await admin.getByRole('button', { name: 'Revoke' }).click()
+  await admin.getByRole('button', { name: 'Revoke link' }).click()
 
   await expect(
     admin.getByText('Nobody else can see this folder yet'),

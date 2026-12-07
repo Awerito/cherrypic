@@ -1,10 +1,8 @@
 import { House } from 'lucide-react'
-import { useRef, useState, type ChangeEvent } from 'react'
-import { LifetimeSelect } from '@/components/LifetimeSelect'
+import { useRef, type ChangeEvent } from 'react'
 import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { isRunning, type Upload } from '@/hooks/useUploads'
 import { formatDate, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -16,26 +14,19 @@ interface FolderPanelProps {
   /** the upload into this folder since the page loaded, if there was one */
   upload?: Upload
   shares: Share[]
+  /** the link made last, tagged "new" in the list */
+  newestId?: string
   /** how many photos are ticked in the grid */
   selectedCount: number
   onHome: (onHome: boolean) => void
   onAddPhotos: (files: File[]) => void
   /**
-   * Creates a link lasting lifetime ms, forever when null. It shares the
-   * ticked photos, or the whole folder when none is ticked.
+   * Asks to start a link to the ticked photos, or to every photo of the
+   * folder when none is ticked.
    */
-  onCreateLink: (
-    lifetime: number | null,
-    isMonetized: boolean,
-  ) => Promise<Share>
-  /** monetizes a link, or stops monetizing it */
-  onMonetize: (share: Share, isMonetized: boolean) => void
-  onRevoke: (share: Share) => void
+  onNewLink: () => void
   /** tells which link the mouse is over, null when it leaves the list */
   onHoverShare: (share: Share | null) => void
-  onSelectAll: () => void
-  onClearSelection: () => void
-  onDeleteSelected: () => void
   onDeleteFolder: () => void
 }
 
@@ -50,36 +41,21 @@ export function FolderPanel({
   folder,
   upload,
   shares,
+  newestId,
   selectedCount,
   onHome,
   onAddPhotos,
-  onCreateLink,
-  onMonetize,
-  onRevoke,
+  onNewLink,
   onHoverShare,
-  onSelectAll,
-  onClearSelection,
-  onDeleteSelected,
   onDeleteFolder,
 }: FolderPanelProps) {
-  const [lifetime, setLifetime] = useState<number | null>(null)
-  // whether the next link is created monetized
-  const [monetizeNew, setMonetizeNew] = useState(false)
-  // the link made last, tagged "new" in the list
-  const [newestId, setNewestId] = useState<string | null>(null)
   const filePicker = useRef<HTMLInputElement>(null)
   const uploading = upload !== undefined && isRunning(upload)
-  const everySelected = selectedCount === folder.photos.length
 
   function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     onAddPhotos(Array.from(event.target.files ?? []))
     // lets the same files be picked again later
     event.target.value = ''
-  }
-
-  async function handleCreate() {
-    const share = await onCreateLink(lifetime, monetizeNew)
-    setNewestId(share.id)
   }
 
   return (
@@ -123,55 +99,12 @@ export function FolderPanel({
         {upload && <UploadLine upload={upload} />}
       </section>
 
-      {/* sits right above Share: what is selected is what gets shared */}
-      <section className={section}>
-        <h2 className={heading}>Selection</h2>
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="font-heading">
-            {selectedCount} of {folder.photos.length} selected
-          </p>
-          <span className="flex gap-3 text-xs">
-            {!everySelected && (
-              <button
-                type="button"
-                className="cursor-pointer underline"
-                onClick={onSelectAll}
-              >
-                Select all
-              </button>
-            )}
-            {selectedCount > 0 && (
-              <button
-                type="button"
-                className="cursor-pointer underline"
-                onClick={onClearSelection}
-              >
-                Clear
-              </button>
-            )}
-          </span>
-        </div>
-        {selectedCount > 0 && (
-          <Button variant="danger" onClick={onDeleteSelected}>
-            Delete {plural(selectedCount, 'photo')}
-          </Button>
-        )}
-      </section>
-
       <section className={section}>
         <h2 className={heading}>Share</h2>
-        <LifetimeSelect value={lifetime} onChange={setLifetime} />
-        <label className="flex cursor-pointer items-center gap-2 text-xs">
-          <Checkbox
-            checked={monetizeNew}
-            onCheckedChange={(checked) => setMonetizeNew(checked === true)}
-            className="size-5 bg-secondary-background"
-          />
-          Monetized: watermarked, no free downloads
-        </label>
-        <Button onClick={handleCreate}>
+        {/* a link shows stored photos: without one there is nothing to share */}
+        <Button disabled={folder.photos.length === 0} onClick={onNewLink}>
           {selectedCount === 0
-            ? 'Create link to the whole folder'
+            ? `Create link to all ${plural(folder.photos.length, 'photo')}`
             : `Create link to ${plural(selectedCount, 'photo')}`}
         </Button>
 
@@ -185,8 +118,6 @@ export function FolderPanel({
               key={share.id}
               share={share}
               isNew={share.id === newestId}
-              onMonetize={(isMonetized) => onMonetize(share, isMonetized)}
-              onRevoke={() => onRevoke(share)}
               onHover={() => onHoverShare(share)}
             />
           ))}

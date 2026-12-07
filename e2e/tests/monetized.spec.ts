@@ -36,11 +36,12 @@ test('a link created monetized shows watermarked photos and no downloads', async
   visitor,
 }) => {
   await admin.goto(summer.path)
+  await admin
+    .getByRole('button', { name: 'Create link to all 3 photos' })
+    .click()
   await admin.getByText('Monetized: watermarked, no free downloads').click()
 
-  await admin
-    .getByRole('button', { name: 'Create link to the whole folder' })
-    .click()
+  await admin.getByRole('button', { name: 'Create link', exact: true }).click()
 
   await expect(
     admin.getByText('3 photos · never expires · monetized'),
@@ -84,7 +85,9 @@ test('a link is monetized, and freed again, after it was handed out', async ({
   ).toBeVisible()
   await admin.goto(summer.path)
 
-  await admin.getByRole('button', { name: 'Monetize', exact: true }).click()
+  await admin.getByRole('link', { name: 'Open' }).click()
+  await admin.getByText('Monetized: watermarked, no free downloads').click()
+  await admin.getByRole('button', { name: 'Save changes' }).click()
 
   await expect(
     admin.getByText('3 photos · never expires · monetized'),
@@ -92,11 +95,12 @@ test('a link is monetized, and freed again, after it was handed out', async ({
   await visitor.reload()
   await expectMonetized(visitor)
 
-  await admin.getByRole('button', { name: 'Make free' }).click()
+  await admin.getByRole('link', { name: 'Open' }).click()
+  await admin.getByText('Monetized: watermarked, no free downloads').click()
+  await admin.getByRole('button', { name: 'Save changes' }).click()
 
-  await expect(
-    admin.getByRole('button', { name: 'Monetize', exact: true }),
-  ).toBeVisible()
+  await expect(admin.getByText('3 photos · never expires')).toBeVisible()
+  await expect(admin.getByText('monetized', { exact: true })).toHaveCount(0)
   await visitor.reload()
   await expect(
     visitor.getByRole('button', { name: /Download selected/ }),

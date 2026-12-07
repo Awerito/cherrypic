@@ -106,6 +106,7 @@ export function Gallery({ source, fallback }: GalleryProps) {
         photos={gallery.photos}
         onOpen={setOpenIndex}
         selection={selection}
+        frame={(photoId) => (selectedIds.has(photoId) ? 'picked' : undefined)}
         overlay={(photo) => photo.tint && <ColourRain tint={photo.tint} />}
       />
 

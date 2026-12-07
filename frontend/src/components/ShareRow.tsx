@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { shareUrl } from '@/api/shares'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { formatDate, plural } from '@/lib/format'
 import type { Share } from '@/types/share'
 
@@ -8,25 +9,16 @@ interface ShareRowProps {
   share: Share
   /** tags the link as the one made last */
   isNew: boolean
-  /** asks to monetize the link, or to stop monetizing it */
-  onMonetize: (isMonetized: boolean) => void
-  onRevoke: () => void
   /** fires when the mouse enters the row */
   onHover: () => void
 }
 
 /**
  * One share link in the folder panel: its short path, what it shares, until
- * when and whether it is monetized. Clicking the path or "Copy link" copies
- * the full URL.
+ * when and where it stands. Clicking the path or "Copy link" copies the full
+ * URL, and "Open" leads to the page that changes the link.
  */
-export function ShareRow({
-  share,
-  isNew,
-  onMonetize,
-  onRevoke,
-  onHover,
-}: ShareRowProps) {
+export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
@@ -54,6 +46,12 @@ export function ShareRow({
         /s/{share.token}
       </button>
       <span className="text-xs">
+        {share.title && (
+          <>
+            <b>{share.title}</b>
+            {' · '}
+          </>
+        )}
         {plural(share.photo_count, 'photo')}
         {' · '}
         {share.expires_at
@@ -65,21 +63,25 @@ export function ShareRow({
             <b>monetized</b>
           </>
         )}
+        {share.on_home && (
+          <>
+            {' · '}
+            <b>
+              {share.on_top ? 'on top of the home page' : 'on the home page'}
+            </b>
+          </>
+        )}
       </span>
       <span className="flex gap-2">
         <Button variant="neutral" size="xs" onClick={handleCopy}>
           {copied ? 'Copied' : 'Copy link'}
         </Button>
-        <Button
-          variant="neutral"
-          size="xs"
-          onClick={() => onMonetize(!share.monetized)}
+        <Link
+          to={`links/${share.id}`}
+          className={buttonVariants({ variant: 'neutral', size: 'xs' })}
         >
-          {share.monetized ? 'Make free' : 'Monetize'}
-        </Button>
-        <Button variant="neutral" size="xs" onClick={onRevoke}>
-          Revoke
-        </Button>
+          Open
+        </Link>
       </span>
     </li>
   )

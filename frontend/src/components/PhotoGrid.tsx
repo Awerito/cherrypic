@@ -3,6 +3,12 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 import type { Photo } from '@/types/photo'
 
+/** the frame around a photo: blue for a picked one, yellow for one pointed out */
+const FRAMES = {
+  picked: 'outline-4 outline-main',
+  pointed: 'outline-4 outline-chart-3',
+}
+
 interface PhotoGridProps<P extends Photo> {
   photos: P[]
   /** called with the position of the photo that was clicked */
@@ -12,10 +18,17 @@ interface PhotoGridProps<P extends Photo> {
     selectedIds: Set<string>
     onToggle: (photoId: string) => void
   }
-  /** when given, the photos it accepts get a yellow frame and the rest fade */
-  isHighlighted?: (photoId: string) => boolean
+  /** when given, tells the frame a photo gets, if any */
+  frame?: (photoId: string) => keyof typeof FRAMES | undefined
+  /** when given, the photos it accepts step back */
+  isDimmed?: (photoId: string) => boolean
   /** when given, what it returns is laid over the thumbnail of each photo */
   overlay?: (photo: P) => ReactNode
+  /**
+   * When given, what it returns sits on the top right corner of each photo,
+   * apart from the click that opens the photo.
+   */
+  corner?: (photo: P) => ReactNode
 }
 
 /**
@@ -28,22 +41,24 @@ export function PhotoGrid<P extends Photo>({
   photos,
   onOpen,
   selection,
-  isHighlighted,
+  frame,
+  isDimmed,
   overlay,
+  corner,
 }: PhotoGridProps<P>) {
   return (
     // the ::after element soaks up the free space of the last row, which
     // would otherwise stretch its few photos across the full width
     <ul className="flex flex-wrap gap-2 after:grow-[10] after:content-['']">
       {photos.map((photo, index) => {
-        const selected = selection?.selectedIds.has(photo.id) ?? false
+        const framed = frame?.(photo.id)
+        const cornered = corner?.(photo)
         return (
           <li
             key={photo.id}
             className={cn(
               'relative h-48 grow transition-opacity',
-              // while photos are being pointed out, the rest step back
-              isHighlighted && !isHighlighted(photo.id) && 'opacity-30',
+              isDimmed?.(photo.id) && 'opacity-30',
             )}
             style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
           >
@@ -52,8 +67,7 @@ export function PhotoGrid<P extends Photo>({
               onClick={() => onOpen(index)}
               className={cn(
                 'relative size-full cursor-zoom-in overflow-hidden rounded-base border-2 border-border',
-                selected && 'outline-4 outline-main',
-                isHighlighted?.(photo.id) && 'outline-4 outline-chart-3',
+                framed && FRAMES[framed],
               )}
             >
               <img
@@ -68,10 +82,13 @@ export function PhotoGrid<P extends Photo>({
             {selection && (
               <Checkbox
                 aria-label={`Select ${photo.filename}`}
-                checked={selected}
+                checked={selection.selectedIds.has(photo.id)}
                 onCheckedChange={() => selection.onToggle(photo.id)}
                 className="absolute top-2 left-2 size-7 cursor-pointer bg-secondary-background"
               />
+            )}
+            {cornered && (
+              <span className="absolute top-2 right-2">{cornered}</span>
             )}
           </li>
         )

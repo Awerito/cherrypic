@@ -24,7 +24,7 @@ export interface Folder {
 }
 
 interface Fixtures {
-  /** runs before every test: no folders, whatever earlier tests left */
+  /** runs before every test: no folders and no announced event, whatever earlier tests left */
   emptyApp: void
   /** a page whose browser holds an admin session */
   admin: Page
@@ -40,6 +40,8 @@ export const test = base.extend<Fixtures>({
       await request.post('/api/login', { data: { password: PASSWORD } })
       const folders = await (await request.get('/api/folders')).json()
       for (const { id } of folders) await request.delete(`/api/folders/${id}`)
+      // answers 404 when no event is announced, which is as good
+      await request.delete('/api/announcement')
       await use()
     },
     { auto: true },

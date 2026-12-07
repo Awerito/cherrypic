@@ -1,27 +1,42 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Route,
+  RouterProvider,
+} from 'react-router'
 import { AdminLayout } from '@/components/AdminLayout'
 import { Folder } from '@/pages/Folder'
+import { FolderLink } from '@/pages/FolderLink'
 import { Folders } from '@/pages/Folders'
 import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Share } from '@/pages/Share'
 
+// a router built this way, and only this way, lets a page hold a navigation
+// back until it is confirmed: the page of a link asks before losing its draft
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      {/* public */}
+      <Route path="/" element={<Home />} />
+      <Route path="/s/:token" element={<Share />} />
+      <Route path="/login" element={<Login />} />
+      {/* every route nested here requires an admin session */}
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<Folders />} />
+        <Route path="folders/:folderId" element={<Folder />} />
+        <Route path="folders/:folderId/links/new" element={<FolderLink />} />
+        <Route
+          path="folders/:folderId/links/:linkId"
+          element={<FolderLink />}
+        />
+      </Route>
+    </>,
+  ),
+)
+
 function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        {/* public */}
-        <Route path="/" element={<Home />} />
-        <Route path="/s/:token" element={<Share />} />
-        <Route path="/login" element={<Login />} />
-        {/* every route nested here requires an admin session */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Folders />} />
-          <Route path="folders/:folderId" element={<Folder />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App
