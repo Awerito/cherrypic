@@ -1,6 +1,6 @@
 import pytest
 
-from tests.reset import stored_keys
+from tests.reset import FILES_PER_PHOTO, stored_keys
 
 # an id with the right shape that belongs to no folder
 MISSING = "0123456789abcdef01234567"
@@ -209,8 +209,7 @@ async def test_deleting_a_folder_deletes_its_photos_files_and_links(
     )
     token = shared.json()["token"]
     assert (await visitor.get(f"/s/{token}")).status_code == 200
-    # an original, a thumbnail and a preview per photo
-    assert len(stored_keys()) == 6
+    assert len(stored_keys()) == 2 * FILES_PER_PHOTO
 
     deleted = await admin.delete(f"/folders/{folder['id']}")
 
@@ -231,4 +230,4 @@ async def test_deleting_a_folder_leaves_the_others_alone(
     await admin.delete(f"/folders/{summer['id']}")
 
     assert await names_listed(admin) == ["Winter"]
-    assert len(stored_keys()) == 3
+    assert len(stored_keys()) == FILES_PER_PHOTO

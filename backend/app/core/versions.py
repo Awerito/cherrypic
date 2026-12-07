@@ -2,7 +2,7 @@
 # the only shape the application reads. Raising one needs the upgrade that
 # takes the stored documents there, in app/services/upgrades.py
 FOLDERS = 2
-PHOTOS = 1
+PHOTOS = 2
 SHARES = 1
 
 

@@ -4,7 +4,7 @@ import pytest
 
 from app.services import storage
 from tests.conftest import jpeg, register_photo, send_file, stored_image
-from tests.reset import stored_keys
+from tests.reset import FILES_PER_PHOTO, stored_keys
 
 # an id with the right shape that belongs to nothing
 MISSING = "0123456789abcdef01234567"
@@ -158,8 +158,8 @@ async def test_deleting_photos_removes_them_and_their_files(
 
     assert deleted.json() == {"folder_deleted": False}
     assert await filenames_in(admin, folder["id"]) == ["c.jpg"]
-    # the original, thumbnail and preview of the one photo left
-    assert len(stored_keys()) == 3
+    # only the files of the one photo left
+    assert len(stored_keys()) == FILES_PER_PHOTO
 
 
 async def test_deleting_the_last_photo_deletes_the_folder(

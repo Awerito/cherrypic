@@ -60,18 +60,39 @@ async def get(photo_id: ObjectId) -> dict | None:
     return await db.photos.find_one({"_id": photo_id})
 
 
-def _store_derivatives(photo_id: ObjectId) -> tuple[int, int]:
-    """Store the thumbnail and preview of an uploaded original.
+def _store_protected(photo_id: ObjectId, protected: resizer.Protected):
+    storage.put(storage.protected_thumb_key(photo_id), protected.thumb, "image/webp")
+    storage.put(
+        storage.protected_preview_key(photo_id), protected.preview, "image/webp"
+    )
 
-    Returns the width and height of the original.
+
+def _store_derivatives(photo_id: ObjectId) -> dict:
+    """Store every derivative of an uploaded original.
+
+    Returns the fields they give the photo: its size and its tint.
     """
     with TemporaryFile() as original:
         storage.download(storage.original_key(photo_id), original)
         original.seek(0)
-        thumb, preview, width, height = resizer.derivatives(original)
-    storage.put(storage.thumb_key(photo_id), thumb, "image/webp")
-    storage.put(storage.preview_key(photo_id), preview, "image/webp")
-    return width, height
+        made = resizer.derivatives(original)
+    storage.put(storage.thumb_key(photo_id), made.thumb, "image/webp")
+    storage.put(storage.preview_key(photo_id), made.preview, "image/webp")
+    _store_protected(photo_id, made.protected)
+    return {"width": made.width, "height": made.height, "tint": made.protected.tint}
+
+
+def protect(photo_id: ObjectId) -> dict:
+    """Store the protected derivatives of a photo from its original.
+
+    Returns its tint.
+    """
+    with TemporaryFile() as original:
+        storage.download(storage.original_key(photo_id), original)
+        original.seek(0)
+        made = resizer.protected(original)
+    _store_protected(photo_id, made)
+    return made.tint
 
 
 async def complete(photo: dict) -> dict:
@@ -83,14 +104,14 @@ async def complete(photo: dict) -> dict:
     # ponytail: processed inside the request, move to a job queue if large
     # uploads start hitting request timeouts
     try:
-        width, height = await asyncio.to_thread(_store_derivatives, photo["_id"])
+        fields = await asyncio.to_thread(_store_derivatives, photo["_id"])
     except ClientError:
         raise UploadMissing
     except OSError:
         await asyncio.to_thread(storage.delete, storage.original_key(photo["_id"]))
         await db.photos.delete_one({"_id": photo["_id"]})
         raise NotAnImage
-    processed = {"width": width, "height": height, "ready": True}
+    processed = fields | {"ready": True}
     await db.photos.update_one({"_id": photo["_id"]}, {"$set": processed})
     return photo | processed
 
@@ -100,7 +121,13 @@ async def _remove(photos: list[dict]):
     keys = [
         key(photo["_id"])
         for photo in photos
-        for key in (storage.original_key, storage.thumb_key, storage.preview_key)
+        for key in (
+            storage.original_key,
+            storage.thumb_key,
+            storage.preview_key,
+            storage.protected_thumb_key,
+            storage.protected_preview_key,
+        )
     ]
     ids = [photo["_id"] for photo in photos]
     await asyncio.to_thread(storage.delete_many, keys)

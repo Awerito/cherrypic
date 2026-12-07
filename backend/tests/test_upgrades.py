@@ -1,10 +1,14 @@
+import io
 from datetime import datetime, timezone
 
 import pytest
+from bson import ObjectId
 
 from app.core import versions
 from app.core.database import db
-from app.services import upgrades
+from app.services import storage, upgrades
+from tests.conftest import jpeg, register_photo, send_file, stored_image
+from tests.reset import FILES_PER_PHOTO, stored_keys
 
 CREATED = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -88,3 +92,124 @@ async def test_a_folder_already_at_the_current_version_is_left_alone(create_fold
     await upgrades.run()
 
     assert await stored("folders", "Summer") == before
+
+
+async def to_version_1(photo_id: str):
+    """Put a stored photo back in the shape photos had at version 1.
+
+    That is: no protected files in the bucket, no tint and no version.
+    """
+    storage.delete_many(
+        [storage.protected_thumb_key(photo_id), storage.protected_preview_key(photo_id)]
+    )
+    await db.photos.update_one(
+        {"_id": ObjectId(photo_id)}, {"$unset": {"tint": "", "schema_version": ""}}
+    )
+
+
+async def photo_stored(photo_id: str) -> dict:
+    return await db.photos.find_one({"_id": ObjectId(photo_id)})
+
+
+def file_of(key: str) -> bytes:
+    file = io.BytesIO()
+    storage.download(key, file)
+    return file.getvalue()
+
+
+async def test_an_old_photo_gets_its_protected_versions_and_its_tint(
+    create_folder, store_photo
+):
+    folder = await create_folder("Summer")
+    photo = await store_photo(folder["id"], "wide.jpg", jpeg(2000, 1000))
+    await to_version_1(photo["id"])
+    clean = file_of(storage.preview_key(photo["id"]))
+    assert len(stored_keys()) == 3
+
+    await upgrades.run()
+
+    upgraded = await photo_stored(photo["id"])
+    assert upgraded["schema_version"] == 2
+    assert (upgraded["tint"]["width"], upgraded["tint"]["height"]) == (40, 20)
+    assert stored_image(storage.protected_thumb_key(photo["id"])).size == (240, 120)
+    assert stored_image(storage.protected_preview_key(photo["id"])).size == (600, 300)
+    # what it already had is untouched
+    assert file_of(storage.preview_key(photo["id"])) == clean
+    assert len(stored_keys()) == FILES_PER_PHOTO
+
+
+async def test_an_old_photo_shot_sideways_is_protected_upright(
+    create_folder, store_photo
+):
+    folder = await create_folder("Summer")
+    photo = await store_photo(folder["id"], "p.jpg", jpeg(64, 48, orientation=6))
+    await to_version_1(photo["id"])
+
+    await upgrades.run()
+
+    assert stored_image(storage.protected_preview_key(photo["id"])).size == (48, 64)
+
+
+async def test_an_old_photo_still_waiting_for_its_file_gets_only_the_version(
+    admin, create_folder
+):
+    folder = await create_folder("Summer")
+    photo_id = await register_photo(admin, folder["id"])
+    await db.photos.update_one(
+        {"_id": ObjectId(photo_id)}, {"$unset": {"schema_version": ""}}
+    )
+
+    await upgrades.run()
+
+    upgraded = await photo_stored(photo_id)
+    assert upgraded["schema_version"] == 2
+    assert "tint" not in upgraded
+    assert stored_keys() == []
+    # and it is processed like any new photo once its file arrives
+    send_file(photo_id, jpeg())
+    assert (await admin.post(f"/photos/{photo_id}/complete")).status_code == 200
+    assert "tint" in await photo_stored(photo_id)
+    assert len(stored_keys()) == FILES_PER_PHOTO
+
+
+async def test_an_upgraded_photo_is_not_built_again(create_folder, store_photo):
+    folder = await create_folder("Summer")
+    photo = await store_photo(folder["id"])
+    await to_version_1(photo["id"])
+    await upgrades.run()
+    built = file_of(storage.protected_preview_key(photo["id"]))
+
+    await upgrades.run()
+
+    # building it again would have laid the mark differently
+    assert file_of(storage.protected_preview_key(photo["id"])) == built
+
+
+async def test_an_upgrade_that_stops_halfway_carries_on_where_it_was(
+    create_folder, store_photo
+):
+    folder = await create_folder("Summer")
+    done = await store_photo(folder["id"], "a.jpg")
+    broken = await store_photo(folder["id"], "b.jpg")
+    pending = await store_photo(folder["id"], "c.jpg")
+    for photo in (done, broken, pending):
+        await to_version_1(photo["id"])
+    # the original of the second photo is gone: it cannot be upgraded
+    original = file_of(storage.original_key(broken["id"]))
+    storage.delete(storage.original_key(broken["id"]))
+
+    with pytest.raises(Exception):
+        await upgrades.run()
+
+    assert (await photo_stored(done["id"]))["schema_version"] == 2
+    assert "schema_version" not in await photo_stored(broken["id"])
+    built = file_of(storage.protected_preview_key(done["id"]))
+
+    # once what stopped it is put right, a new run finishes the rest
+    storage.put(storage.original_key(broken["id"]), io.BytesIO(original), "image/jpeg")
+    await upgrades.run()
+
+    for photo in (done, broken, pending):
+        assert (await photo_stored(photo["id"]))["schema_version"] == 2
+    # without doing again what was already done
+    assert file_of(storage.protected_preview_key(done["id"])) == built

@@ -5,7 +5,7 @@ from bson import ObjectId
 from app.core.database import db
 from app.services import folders
 from tests.conftest import jpeg, register_photo, send_file
-from tests.reset import stored_keys
+from tests.reset import FILES_PER_PHOTO, stored_keys
 
 # older than the two hours after which an unfinished upload is given up on
 LONG_AGO = datetime.now(timezone.utc) - timedelta(hours=3)
@@ -36,7 +36,7 @@ async def test_an_upload_that_never_finished_is_cleared_with_its_file(
 
     assert (await admin.post(f"/photos/{abandoned}/complete")).status_code == 404
     assert all(kept["id"] in key for key in stored_keys())
-    assert len(stored_keys()) == 3
+    assert len(stored_keys()) == FILES_PER_PHOTO
 
 
 async def test_an_upload_still_on_its_way_is_left_alone(admin, create_folder):
@@ -60,7 +60,7 @@ async def test_a_stored_photo_is_never_swept_however_old(
     await folders.sweep_abandoned()
 
     assert await folder_exists(admin, folder["id"])
-    assert len(stored_keys()) == 3
+    assert len(stored_keys()) == FILES_PER_PHOTO
 
 
 async def test_an_old_folder_that_never_got_a_photo_is_cleared(admin, create_folder):

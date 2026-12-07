@@ -39,6 +39,14 @@ def preview_key(photo_id) -> str:
     return f"photos/{photo_id}/preview.webp"
 
 
+def protected_thumb_key(photo_id) -> str:
+    return f"photos/{photo_id}/protected-thumb.webp"
+
+
+def protected_preview_key(photo_id) -> str:
+    return f"photos/{photo_id}/protected-preview.webp"
+
+
 def allow_browser_access():
     """
     Let pages served from APP_ORIGIN upload straight into the bucket and read
