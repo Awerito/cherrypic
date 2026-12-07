@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { createFolder, listFolders } from '@/api/folders'
 import { Dropzone } from '@/components/Dropzone'
 import { UploadStatus } from '@/components/UploadStatus'
@@ -15,6 +15,7 @@ function directoryName(files: File[]): string {
 export function Folders() {
   const [folders, setFolders] = useState<Folder[]>([])
   const { upload, progress, uploading } = useUpload()
+  const navigate = useNavigate()
 
   useEffect(() => {
     listFolders().then(setFolders)
@@ -24,6 +25,7 @@ export function Folders() {
     const folder = await createFolder(directoryName(images))
     setFolders((current) => [folder, ...current])
     await upload(folder.id, images)
+    navigate(`/folders/${folder.id}`)
   }
 
   return (
