@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError } from '@/api/client'
 import { getGallery, photoDownloadUrl, zipUrl } from '@/api/gallery'
+import { ColourLamp } from '@/components/ColourLamp'
+import { ColourRain } from '@/components/ColourRain'
+import { ColourWave } from '@/components/ColourWave'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
 import { Button } from '@/components/ui/button'
@@ -41,6 +44,8 @@ export function Gallery({ source, fallback }: GalleryProps) {
     })
   }
 
+  // a screen with nothing to hover with has no pointer for the lamp to follow
+  const hasMouse = !matchMedia('(hover: none)').matches
   const allSelected = selectedIds.size === gallery.photos.length
   const selection = gallery.monetized
     ? undefined
@@ -95,10 +100,13 @@ export function Gallery({ source, fallback }: GalleryProps) {
         </form>
       )}
 
+      {/* a photo of a monetized link comes in black and white, with its tint
+          apart: the colour is shown over it, a little at a time */}
       <PhotoGrid
         photos={gallery.photos}
         onOpen={setOpenIndex}
         selection={selection}
+        overlay={(photo) => photo.tint && <ColourRain tint={photo.tint} />}
       />
 
       {openIndex !== null && (
@@ -107,6 +115,14 @@ export function Gallery({ source, fallback }: GalleryProps) {
           index={openIndex}
           onIndex={setOpenIndex}
           selection={selection}
+          overlay={(photo) =>
+            photo.tint &&
+            (hasMouse ? (
+              <ColourLamp tint={photo.tint} />
+            ) : (
+              <ColourWave tint={photo.tint} />
+            ))
+          }
         />
       )}
     </Page>

@@ -1,12 +1,12 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import type { KeyboardEvent } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 import type { Photo } from '@/types/photo'
 
-interface LightboxProps {
-  photos: Photo[]
+interface LightboxProps<P extends Photo> {
+  photos: P[]
   /** position of the photo on display */
   index: number
   /** asks to show another photo, or to close when given null */
@@ -16,6 +16,8 @@ interface LightboxProps {
     selectedIds: Set<string>
     onToggle: (photoId: string) => void
   }
+  /** when given, what it returns is laid over the photo on display */
+  overlay?: (photo: P) => ReactNode
 }
 
 /**
@@ -26,11 +28,27 @@ interface LightboxProps {
 const revealed =
   'opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 has-focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
 
+/** longest side, in pixels, a photo is enlarged to at most */
+const LARGEST = 1600
+
+/** Width at which a photo is shown when the window leaves room for it. */
+function shownWidth(photo: Photo): number {
+  const longest = Math.max(photo.width, photo.height)
+  // never beyond the size of the original
+  return Math.round(photo.width * Math.min(1, LARGEST / longest))
+}
+
 /**
  * Full-screen viewer that steps through the photos with the arrows at its
  * sides or the arrow keys, and closes with the X, Escape or a click outside.
  */
-export function Lightbox({ photos, index, onIndex, selection }: LightboxProps) {
+export function Lightbox<P extends Photo>({
+  photos,
+  index,
+  onIndex,
+  selection,
+  overlay,
+}: LightboxProps<P>) {
   const photo = photos[index]
   const selected = selection?.selectedIds.has(photo.id) ?? false
   const previous = index > 0 ? index - 1 : null
@@ -60,9 +78,18 @@ export function Lightbox({ photos, index, onIndex, selection }: LightboxProps) {
         <img
           src={photo.preview_url}
           alt={photo.filename}
-          // 2rem: the padding of the dialog above and below
-          className="max-h-[calc(100vh-2rem)] rounded-base border-2 border-border object-contain"
+          className="rounded-base border-2 border-border"
+          style={{
+            aspectRatio: `${photo.width} / ${photo.height}`,
+            // as wide as the photo may be shown, whatever the size of the
+            // file that carries it: a small file is stretched to fit. The
+            // smallest of: the window across, the window down turned into a
+            // width, and the photo itself. 2rem is the padding of the dialog
+            width: `min(100vw - 2rem, (100vh - 2rem) * ${photo.width / photo.height}, ${shownWidth(photo)}px)`,
+          }}
         />
+        {/* keyed by photo: stepping to another one starts it afresh */}
+        {overlay && <Fragment key={photo.id}>{overlay(photo)}</Fragment>}
 
         {selection && (
           <Checkbox

@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 import type { Photo } from '@/types/photo'
 
-interface PhotoGridProps {
-  photos: Photo[]
+interface PhotoGridProps<P extends Photo> {
+  photos: P[]
   /** called with the position of the photo that was clicked */
   onOpen: (index: number) => void
   /** when given, every photo gets a checkbox to pick it */
@@ -13,6 +14,8 @@ interface PhotoGridProps {
   }
   /** when given, the photos it accepts get a yellow frame and the rest fade */
   isHighlighted?: (photoId: string) => boolean
+  /** when given, what it returns is laid over the thumbnail of each photo */
+  overlay?: (photo: P) => ReactNode
 }
 
 /**
@@ -21,12 +24,13 @@ interface PhotoGridProps {
  * Each cell takes the aspect ratio of its photo and then grows to fill the
  * row, so photos are shown whole apart from a sliver cropped by the stretch.
  */
-export function PhotoGrid({
+export function PhotoGrid<P extends Photo>({
   photos,
   onOpen,
   selection,
   isHighlighted,
-}: PhotoGridProps) {
+  overlay,
+}: PhotoGridProps<P>) {
   return (
     // the ::after element soaks up the free space of the last row, which
     // would otherwise stretch its few photos across the full width
@@ -47,7 +51,7 @@ export function PhotoGrid({
               type="button"
               onClick={() => onOpen(index)}
               className={cn(
-                'size-full cursor-zoom-in overflow-hidden rounded-base border-2 border-border',
+                'relative size-full cursor-zoom-in overflow-hidden rounded-base border-2 border-border',
                 selected && 'outline-4 outline-main',
                 isHighlighted?.(photo.id) && 'outline-4 outline-chart-3',
               )}
@@ -59,6 +63,7 @@ export function PhotoGrid({
                 loading="lazy"
                 className="size-full object-cover"
               />
+              {overlay?.(photo)}
             </button>
             {selection && (
               <Checkbox
