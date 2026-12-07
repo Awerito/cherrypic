@@ -2,7 +2,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import PurePath
 from zipfile import ZIP_STORED, ZipFile
 
-import storage
+from app.services import storage
 
 # bytes read from storage per step
 CHUNK = 1024 * 1024

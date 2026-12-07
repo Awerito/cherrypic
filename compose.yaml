@@ -26,7 +26,15 @@ services:
     build: ./backend
     # dev server: restarts when a source file changes
     command:
-      ["fastapi", "dev", "main.py", "--host", "0.0.0.0", "--port", "8000"]
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload",
+      ]
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       SESSION_SECRET: ${SESSION_SECRET}

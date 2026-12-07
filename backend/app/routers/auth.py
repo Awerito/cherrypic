@@ -1,30 +1,15 @@
-import secrets
-
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
 
-import settings
+from app.core.security import is_admin_password, require_admin
+from app.schemas.auth import Login
 
-router = APIRouter(prefix="/api")
-
-
-def require_admin(request: Request):
-    """Reject the request unless it carries an admin session."""
-    if not request.session.get("admin"):
-        raise HTTPException(401)
-
-
-class Login(BaseModel):
-    password: str
+router = APIRouter()
 
 
 @router.post("/login", status_code=204)
 def login(body: Login, request: Request):
     """Start an admin session when the password matches."""
-    # constant-time comparison: response time must not leak the password
-    if not secrets.compare_digest(
-        body.password.encode(), settings.ADMIN_PASSWORD.encode()
-    ):
+    if not is_admin_password(body.password):
         raise HTTPException(401)
     request.session["admin"] = True
 

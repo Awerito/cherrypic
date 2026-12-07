@@ -1,0 +1,102 @@
+import asyncio
+from datetime import datetime, timezone
+from tempfile import TemporaryFile
+
+from botocore.exceptions import ClientError
+from bson import ObjectId
+
+from app.core.database import db
+from app.schemas.photos import PhotoOut, PhotoUpload
+from app.services import resizer, storage
+
+
+class UploadMissing(Exception):
+    """The browser never uploaded the file of this photo."""
+
+
+class NotAnImage(Exception):
+    """The uploaded file cannot be decoded as an image."""
+
+
+def to_out(photo: dict, url_ttl: int = storage.URL_TTL) -> PhotoOut:
+    """Shape a processed photo, with image URLs valid for url_ttl seconds."""
+    return PhotoOut(
+        id=str(photo["_id"]),
+        filename=photo["filename"],
+        width=photo["width"],
+        height=photo["height"],
+        thumb_url=storage.read_url(storage.thumb_key(photo["_id"]), url_ttl),
+        preview_url=storage.read_url(storage.preview_key(photo["_id"]), url_ttl),
+    )
+
+
+async def register(
+    folder_id: ObjectId, filename: str, content_type: str
+) -> PhotoUpload:
+    """Record a photo and presign the upload of its file."""
+    photo = {
+        "folder_id": folder_id,
+        "filename": filename,
+        "content_type": content_type,
+        # set once the uploaded file has been processed
+        "ready": False,
+        "created_at": datetime.now(timezone.utc),
+    }
+    await db.photos.insert_one(photo)
+    key = storage.original_key(photo["_id"])
+    return PhotoUpload(
+        id=str(photo["_id"]), upload_url=storage.upload_url(key, content_type)
+    )
+
+
+async def get(photo_id: ObjectId) -> dict | None:
+    return await db.photos.find_one({"_id": photo_id})
+
+
+def _store_derivatives(photo_id: ObjectId) -> tuple[int, int]:
+    """Store the thumbnail and preview of an uploaded original.
+
+    Returns the width and height of the original.
+    """
+    with TemporaryFile() as original:
+        storage.download(storage.original_key(photo_id), original)
+        original.seek(0)
+        thumb, preview, width, height = resizer.derivatives(original)
+    storage.put(storage.thumb_key(photo_id), thumb, "image/webp")
+    storage.put(storage.preview_key(photo_id), preview, "image/webp")
+    return width, height
+
+
+async def complete(photo: dict) -> dict:
+    """Process a photo whose file has been uploaded and mark it ready.
+
+    Raises UploadMissing when there is no file, and NotAnImage, after
+    discarding the photo, when the file is not an image.
+    """
+    # ponytail: processed inside the request, move to a job queue if large
+    # uploads start hitting request timeouts
+    try:
+        width, height = await asyncio.to_thread(_store_derivatives, photo["_id"])
+    except ClientError:
+        raise UploadMissing
+    except OSError:
+        await asyncio.to_thread(storage.delete, storage.original_key(photo["_id"]))
+        await db.photos.delete_one({"_id": photo["_id"]})
+        raise NotAnImage
+    processed = {"width": width, "height": height, "ready": True}
+    await db.photos.update_one({"_id": photo["_id"]}, {"$set": processed})
+    return photo | processed
+
+
+async def list_ready(folder_id: ObjectId) -> list[dict]:
+    """List the processed photos of a folder, ordered by filename."""
+    photos = db.photos.find({"folder_id": folder_id, "ready": True})
+    return await photos.sort("filename", 1).to_list()
+
+
+async def find_ready(folder_id: ObjectId, photo_ids: list[ObjectId]) -> list[dict]:
+    """Find the given photos, skipping any that is not a ready photo of the folder."""
+    photos = db.photos.find(
+        {"_id": {"$in": photo_ids}, "folder_id": folder_id, "ready": True}
+    )
+    return await photos.to_list()
