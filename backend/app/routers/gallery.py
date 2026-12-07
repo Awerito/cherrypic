@@ -29,6 +29,9 @@ class Access:
     photo_ids: list[ObjectId] | None
     # true: the visitor sees watermarked photos and downloads nothing
     monetized: bool
+    # what the visitor reads as the name of what they see, empty for the name
+    # of the folder
+    title: str
 
     async def visible(self, wanted: list[ObjectId] | None = None) -> list[dict]:
         """List the photos the visitor may see, ordered by filename.
@@ -56,6 +59,7 @@ async def share_access(token: str) -> Access:
         shares.lifetime(share),
         share["photo_ids"],
         share["monetized"],
+        share["title"],
     )
 
 
@@ -65,7 +69,7 @@ async def home_access() -> Access:
     if not folder:
         raise HTTPException(404)
     # the home page is the free showcase: never monetized
-    return Access(folder["_id"], None, storage.URL_TTL, None, False)
+    return Access(folder["_id"], None, storage.URL_TTL, None, False, "")
 
 
 def gallery_router(prefix: str, grant: Callable) -> APIRouter:
@@ -90,7 +94,7 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
         # and stop showing a link that was revoked or has expired
         response.headers["Cache-Control"] = "no-store"
         return GalleryOut(
-            name=folder["name"],
+            name=access.title or folder["name"],
             expires_at=access.expires_at,
             monetized=access.monetized,
             photos=[

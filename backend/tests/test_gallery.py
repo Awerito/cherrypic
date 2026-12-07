@@ -3,7 +3,6 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 from zipfile import ZipFile
 
-import pytest
 from bson import ObjectId
 
 from app.core.database import db
@@ -21,16 +20,6 @@ def filenames(gallery: dict) -> list[str]:
 async def zip_of(visitor, source: str, photo_ids: list[str]):
     """Ask for the ZIP of some photos, as the download form of the page does."""
     return await visitor.post(f"{source}/zip", data={"ids": photo_ids})
-
-
-@pytest.fixture
-async def summer(create_folder, store_photo):
-    """A folder with three photos, a.jpg to c.jpg, each with different bytes."""
-    folder = await create_folder("Summer")
-    photos = {}
-    for width, name in enumerate(("b.jpg", "c.jpg", "a.jpg"), start=60):
-        photos[name] = await store_photo(folder["id"], name, jpeg(width, 48))
-    return folder | {"photos": photos}
 
 
 async def test_a_link_shows_its_folder_to_anyone_holding_it(
@@ -55,7 +44,15 @@ async def test_a_gallery_is_never_kept_by_the_browser(visitor, summer, create_sh
     assert response.headers["cache-control"] == "no-store"
 
 
-async def test_a_link_to_a_folder_shows_photos_added_later(
+async def test_a_link_goes_by_its_title_when_it_has_one(visitor, summer, create_share):
+    share = await create_share(summer["id"], title="Final sub 15")
+
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+
+    assert gallery["name"] == "Final sub 15"
+
+
+async def test_a_link_does_not_show_photos_added_to_its_folder_later(
     visitor, summer, create_share, store_photo
 ):
     share = await create_share(summer["id"])
@@ -63,7 +60,7 @@ async def test_a_link_to_a_folder_shows_photos_added_later(
     await store_photo(summer["id"], "d.jpg")
 
     gallery = (await visitor.get(f"/s/{share['token']}")).json()
-    assert filenames(gallery) == ["a.jpg", "b.jpg", "c.jpg", "d.jpg"]
+    assert filenames(gallery) == ["a.jpg", "b.jpg", "c.jpg"]
 
 
 async def test_a_link_to_a_selection_shows_only_those_photos(

@@ -106,6 +106,16 @@ def store_photo(admin):
     return store
 
 
+@pytest.fixture
+async def summer(create_folder, store_photo):
+    """A folder with three photos, a.jpg to c.jpg, each with different bytes."""
+    folder = await create_folder("Summer")
+    photos = {}
+    for width, name in enumerate(("b.jpg", "c.jpg", "a.jpg"), start=60):
+        photos[name] = await store_photo(folder["id"], name, jpeg(width, 48))
+    return folder | {"photos": photos}
+
+
 async def register_photo(admin, folder_id: str, filename: str = "photo.jpg") -> str:
     """Register a photo whose file has not been sent yet. Returns its id."""
     registered = await admin.post(

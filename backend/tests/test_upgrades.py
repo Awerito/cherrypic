@@ -240,7 +240,7 @@ async def test_a_link_in_an_old_shape_is_brought_to_version_2(old, photo_ids):
     }
     await db.shares.insert_one(base | old)
 
-    await upgrades.run()
+    await upgrades.shares_to_2()
 
     assert await db.shares.find_one({}, {"_id": 0}) == base | {
         "schema_version": 2,
@@ -268,3 +268,92 @@ async def test_an_upgraded_link_still_opens_its_folder(
     assert gallery.status_code == 200
     assert gallery.json()["monetized"] is False
     assert len(gallery.json()["photos"]) == 1
+
+
+async def to_version_2(share_id: str, photo_ids: list[ObjectId] | None):
+    """Put a link back in the shape links had at version 2.
+
+    That is: showing the given photos, or its whole folder when given None,
+    and with no cover, no title, no event and no place on the home page.
+    """
+    new = ("cover_ids", "title", "event_date", "place", "on_home", "on_top")
+    await db.shares.update_one(
+        {"_id": ObjectId(share_id)},
+        {
+            "$set": {"schema_version": 2, "photo_ids": photo_ids},
+            "$unset": dict.fromkeys(new, ""),
+        },
+    )
+
+
+async def test_an_old_link_to_a_whole_folder_keeps_the_photos_it_holds_now(
+    visitor, summer, create_share, store_photo
+):
+    share = await create_share(summer["id"])
+    as_created = await db.shares.find_one()
+    await to_version_2(share["id"], None)
+
+    await upgrades.run()
+
+    # the three photos of the folder, and everything else plain
+    assert await db.shares.find_one() == as_created
+    # a photo that arrives afterwards is not one of them
+    await store_photo(summer["id"], "d.jpg")
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+    assert [photo["filename"] for photo in gallery["photos"]] == [
+        "a.jpg",
+        "b.jpg",
+        "c.jpg",
+    ]
+
+
+async def test_an_old_link_to_some_photos_keeps_exactly_those(summer, create_share):
+    chosen = summer["photos"]["b.jpg"]["id"]
+    share = await create_share(summer["id"], photo_ids=[chosen])
+    as_created = await db.shares.find_one()
+    await to_version_2(share["id"], [ObjectId(chosen)])
+
+    await upgrades.run()
+
+    assert await db.shares.find_one() == as_created
+    assert as_created["photo_ids"] == [ObjectId(chosen)]
+
+
+async def test_an_old_link_whose_folder_holds_no_photo_is_deleted(
+    summer, create_share, create_folder
+):
+    empty = await create_folder("Winter")
+    kept = await create_share(summer["id"])
+    await to_version_2(kept["id"], None)
+    await db.shares.insert_one(
+        {
+            "schema_version": 2,
+            "folder_id": ObjectId(empty["id"]),
+            "token": "an-old-token",
+            "expires_at": None,
+            "photo_ids": None,
+            "monetized": False,
+            "created_at": CREATED,
+        }
+    )
+
+    await upgrades.run()
+
+    # it would show nothing; the link with photos is still there
+    assert [share["token"] async for share in db.shares.find()] == [kept["token"]]
+
+
+async def test_an_upgraded_link_is_not_touched_again(admin, summer, create_share):
+    share = await create_share(summer["id"])
+    await to_version_2(share["id"], None)
+    await upgrades.run()
+    # what the admin sets on it afterwards: a second pass would wipe it
+    cover = [summer["photos"]["a.jpg"]["id"]]
+    asked = {"title": "Final sub 15", "cover_ids": cover, "on_home": True}
+    await admin.put(f"/shares/{share['id']}", json=asked)
+    set_by_the_admin = await db.shares.find_one()
+
+    await upgrades.run()
+
+    assert await db.shares.find_one() == set_by_the_admin
+    assert set_by_the_admin["title"] == "Final sub 15"

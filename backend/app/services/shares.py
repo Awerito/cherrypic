@@ -6,19 +6,24 @@ from pymongo import ReturnDocument
 
 from app.core import clock, versions
 from app.core.database import db
-from app.schemas.shares import ShareOut
+from app.schemas.shares import ShareIn, ShareOut
 from app.services import storage
 
 
 def to_out(share: dict) -> ShareOut:
-    limited_to = share["photo_ids"]
     return ShareOut(
         id=str(share["_id"]),
         token=share["token"],
         expires_at=share["expires_at"],
-        photo_ids=None if limited_to is None else [str(id) for id in limited_to],
-        photo_count=None if limited_to is None else len(limited_to),
+        photo_ids=[str(id) for id in share["photo_ids"]],
+        photo_count=len(share["photo_ids"]),
+        cover_ids=[str(id) for id in share["cover_ids"]],
         monetized=share["monetized"],
+        title=share["title"],
+        event_date=share["event_date"],
+        place=share["place"],
+        on_home=share["on_home"],
+        on_top=share["on_top"],
         created_at=share["created_at"],
     )
 
@@ -29,28 +34,72 @@ def _not_expired() -> dict:
     return {"$or": [{"expires_at": None}, {"expires_at": {"$gt": now}}]}
 
 
+def _settings(
+    body: ShareIn, photo_ids: list[ObjectId], cover_ids: list[ObjectId]
+) -> dict:
+    """Build the fields of a link that the admin sets."""
+    return {
+        "expires_at": body.expires_at,
+        "photo_ids": photo_ids,
+        "cover_ids": cover_ids,
+        "monetized": body.monetized,
+        "title": body.title,
+        # as text, YYYY-MM-DD: the database has no type for a day without a time
+        "event_date": body.event_date and body.event_date.isoformat(),
+        "place": body.place,
+        "on_home": body.on_home,
+        "on_top": body.on_top,
+    }
+
+
+async def _leave_the_top_to(share_id: ObjectId | None):
+    """Take every other link off the top of the home page: only one is there."""
+    await db.shares.update_many(
+        {"on_top": True, "_id": {"$ne": share_id}}, {"$set": {"on_top": False}}
+    )
+
+
 async def create(
     folder_id: ObjectId,
-    expires_at: datetime | None,
-    limited_to: list[ObjectId] | None,
-    monetized: bool,
+    body: ShareIn,
+    photo_ids: list[ObjectId],
+    cover_ids: list[ObjectId],
 ) -> dict:
-    """Create a link to a folder, or to only some of its photos.
+    """Create a link to some photos of a folder.
 
-    limited_to names those photos, None for the whole folder. A monetized
-    link shows watermarked photos and lets nothing be downloaded.
+    photo_ids are the photos it shows from then on, and cover_ids the ones
+    among them that stand for it.
     """
     share = {
         "schema_version": versions.SHARES,
         "folder_id": folder_id,
         # 128 random bits: the token is the only secret protecting the photos
         "token": secrets.token_urlsafe(16),
-        "expires_at": expires_at,
-        "photo_ids": limited_to,
-        "monetized": monetized,
         "created_at": clock.now(),
-    }
+    } | _settings(body, photo_ids, cover_ids)
+    if body.on_top:
+        await _leave_the_top_to(None)
     await db.shares.insert_one(share)
+    return share
+
+
+async def update(
+    share_id: ObjectId,
+    body: ShareIn,
+    photo_ids: list[ObjectId],
+    cover_ids: list[ObjectId],
+) -> dict | None:
+    """Set everything the admin sets on a link.
+
+    Returns None when the link does not exist or has expired.
+    """
+    share = await db.shares.find_one_and_update(
+        {"_id": share_id} | _not_expired(),
+        {"$set": _settings(body, photo_ids, cover_ids)},
+        return_document=ReturnDocument.AFTER,
+    )
+    if share and body.on_top:
+        await _leave_the_top_to(share_id)
     return share
 
 
@@ -58,6 +107,11 @@ async def list_valid(folder_id: ObjectId) -> list[dict]:
     """List the valid links of a folder, newest first."""
     shares = db.shares.find({"folder_id": folder_id} | _not_expired())
     return await shares.sort("created_at", -1).to_list()
+
+
+async def get(share_id: ObjectId) -> dict | None:
+    """Return a link, None when it does not exist or has expired."""
+    return await db.shares.find_one({"_id": share_id} | _not_expired())
 
 
 async def set_monetized(share_id: ObjectId, monetized: bool) -> dict | None:
@@ -84,12 +138,13 @@ async def delete_all(folder_id: ObjectId):
 
 
 async def forget_photos(deleted: list[ObjectId]):
-    """Take deleted photos out of the links limited to them.
+    """Take deleted photos out of the links that show them.
 
     A link left with no photo at all is deleted.
     """
+    gone = {"$in": deleted}
     await db.shares.update_many(
-        {"photo_ids": {"$in": deleted}}, {"$pull": {"photo_ids": {"$in": deleted}}}
+        {"photo_ids": gone}, {"$pull": {"photo_ids": gone, "cover_ids": gone}}
     )
     await db.shares.delete_many({"photo_ids": []})
 
