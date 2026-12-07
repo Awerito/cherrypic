@@ -109,6 +109,12 @@ async def list_valid(folder_id: ObjectId) -> list[dict]:
     return await shares.sort("created_at", -1).to_list()
 
 
+async def list_on_home() -> list[dict]:
+    """List the valid links on the home page: the one on top, then newest first."""
+    shares = db.shares.find({"on_home": True} | _not_expired())
+    return await shares.sort([("on_top", -1), ("created_at", -1)]).to_list()
+
+
 async def get(share_id: ObjectId) -> dict | None:
     """Return a link, None when it does not exist or has expired."""
     return await db.shares.find_one({"_id": share_id} | _not_expired())
