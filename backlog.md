@@ -8,3 +8,14 @@
 - Foveated preview stream. The enlarged photo of a protected link arrives as
   a stream in full colour and full resolution only around the pointer, and
   lossy on purpose everywhere else, so no single frame holds the whole photo.
+  Open problems:
+  - The area around the pointer is the real photo. Recording the screen while
+    sweeping the pointer collects all of it, with no mark on it.
+  - Loss outside the pointer does not protect what is under it, and loss
+    under it stops being full quality.
+  - The server composes and encodes video per visitor with a photo open, and
+    every pointer move waits for a round trip to it.
+  - A sharp spot inside a blur shows less of the photo than a whole preview.
+- Loupe with a quota, as a cheaper way to let a visitor check sharpness: a
+  click fetches a small marked crop at higher resolution, and the backend
+  caps how much of each photo a visit can fetch.
