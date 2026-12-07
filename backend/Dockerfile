@@ -22,6 +22,7 @@ CMD ["pytest"]
 # no target produces it
 FROM base
 
-COPY . .
+# the application alone: tests and their tooling stay out
+COPY app app
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
