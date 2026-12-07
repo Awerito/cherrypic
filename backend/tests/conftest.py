@@ -67,12 +67,29 @@ async def admin():
         yield admin
 
 
-def jpeg() -> io.BytesIO:
-    """Build a small valid JPEG in memory."""
+def jpeg(
+    width: int = 64, height: int = 48, orientation: int | None = None
+) -> io.BytesIO:
+    """Build a valid JPEG in memory.
+
+    orientation is the EXIF flag a camera sets to say how to turn the picture.
+    """
+    exif = Image.Exif()
+    if orientation:
+        # 0x0112 is the EXIF tag "Orientation"
+        exif[0x0112] = orientation
     file = io.BytesIO()
-    Image.new("RGB", (64, 48), "teal").save(file, "JPEG")
+    Image.new("RGB", (width, height), "teal").save(file, "JPEG", exif=exif)
     file.seek(0)
     return file
+
+
+def stored_image(key: str) -> Image.Image:
+    """Open an image kept in the bucket."""
+    file = io.BytesIO()
+    storage.download(key, file)
+    file.seek(0)
+    return Image.open(file)
 
 
 @pytest.fixture
@@ -91,19 +108,44 @@ def create_folder(admin):
 def store_photo(admin):
     """Return a function that stores a photo in a folder and returns it."""
 
-    async def store(folder_id: str, filename: str = "photo.jpg") -> dict:
-        registered = await admin.post(
-            f"/folders/{folder_id}/photos",
-            json={"filename": filename, "content_type": "image/jpeg"},
-        )
-        assert registered.status_code == 200
-        photo_id = registered.json()["id"]
-        # the browser sends the file to the upload URL, an address of the
-        # storage as seen from outside the containers: here it is written
-        # straight into the bucket instead
-        storage.put(storage.original_key(photo_id), jpeg(), "image/jpeg")
+    async def store(
+        folder_id: str, filename: str = "photo.jpg", file: io.BytesIO | None = None
+    ) -> dict:
+        photo_id = await register_photo(admin, folder_id, filename)
+        send_file(photo_id, file or jpeg())
         completed = await admin.post(f"/photos/{photo_id}/complete")
         assert completed.status_code == 200
         return completed.json()
 
     return store
+
+
+async def register_photo(admin, folder_id: str, filename: str = "photo.jpg") -> str:
+    """Register a photo whose file has not been sent yet. Returns its id."""
+    registered = await admin.post(
+        f"/folders/{folder_id}/photos",
+        json={"filename": filename, "content_type": "image/jpeg"},
+    )
+    assert registered.status_code == 200
+    return registered.json()["id"]
+
+
+def send_file(photo_id: str, file: io.BytesIO):
+    """Put the file of a registered photo in the bucket.
+
+    The browser sends it to the upload URL, an address of the storage as seen
+    from outside the containers: here it is written straight into the bucket.
+    """
+    storage.put(storage.original_key(photo_id), file, "image/jpeg")
+
+
+@pytest.fixture
+def create_share(admin):
+    """Return a function that creates a share link and returns it."""
+
+    async def create(folder_id: str, **body) -> dict:
+        created = await admin.post(f"/folders/{folder_id}/shares", json=body)
+        assert created.status_code == 200
+        return created.json()
+
+    return create
