@@ -79,6 +79,86 @@ services:
     volumes:
       - ./backend:/app
 
+  # ---- end-to-end suite: a real browser against the images that get deployed,
+  # on a database and a bucket of their own. None of this is started by "up".
+  #   run it:            docker compose run --rm e2e
+  #   stop what it left: docker compose --profile test stop backend-e2e frontend-e2e
+
+  # empties the e2e database and bucket: every run starts from nothing
+  e2e-stores:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    command: ["python", "-m", "tests.e2e_stores"]
+    environment: &e2e-environment # fixed values: nothing here guards real data
+      ADMIN_PASSWORD: e2e-password
+      SESSION_SECRET: e2e-session-secret
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cherrypic_e2e
+      S3_ENDPOINT: http://garage:3900
+      # the browser of the suite runs on the host network, as a person's would
+      S3_PUBLIC_ENDPOINT: http://localhost:3900
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}-e2e
+      APP_ORIGIN: http://localhost:5174
+    depends_on:
+      - mongo
+      - garage
+    volumes:
+      - ./backend:/app
+
+  # the deployable backend image, as UAT runs it
+  backend-e2e:
+    profiles: [test]
+    build: ./backend
+    environment: *e2e-environment
+    depends_on:
+      e2e-stores:
+        # the bucket must exist before the backend sets its CORS rules on it
+        condition: service_completed_successfully
+    healthcheck:
+      # healthy once the API answers: the image has no curl, python does it
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')",
+        ]
+      interval: 1s
+      retries: 30
+
+  # the deployable frontend image, nginx in front of the backend above
+  frontend-e2e:
+    profiles: [test]
+    build: ./frontend
+    environment:
+      BACKEND_ADDRESS: backend-e2e:8000
+    depends_on:
+      backend-e2e:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:5174:80
+
+  # Playwright and its browsers. On the host network, so "localhost" reaches
+  # the frontend and the storage as it does from a person's browser, and the
+  # browser treats the site as secure, which the session cookie needs
+  e2e:
+    profiles: [test]
+    # same version as @playwright/test in e2e/package.json
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    network_mode: host
+    working_dir: /e2e
+    command: ["npx", "playwright", "test"]
+    environment:
+      ADMIN_PASSWORD: e2e-password
+    depends_on:
+      - frontend-e2e
+    volumes:
+      - ./e2e:/e2e
+
   frontend:
     build:
       context: ./frontend
