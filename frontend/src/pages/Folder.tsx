@@ -17,6 +17,7 @@ import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
 import { useShares } from '@/hooks/useShares'
 import { useUploads } from '@/hooks/useUploads'
+import { plural } from '@/lib/format'
 import type { FolderDetail } from '@/types/folder'
 import type { Photo } from '@/types/photo'
 import type { Share } from '@/types/share'
@@ -249,8 +250,8 @@ export function Folder() {
 
       {confirming === 'photos' && (
         <ConfirmDialog
-          title={`Delete ${selectedIds.size} photos?`}
-          confirmLabel={`Delete ${selectedIds.size} photos`}
+          title={`Delete ${plural(selectedIds.size, 'photo')}?`}
+          confirmLabel={`Delete ${plural(selectedIds.size, 'photo')}`}
           onConfirm={handleDeletePhotos}
           onCancel={() => setConfirming(null)}
         >
