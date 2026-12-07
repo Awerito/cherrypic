@@ -4,6 +4,7 @@ import { LifetimeSelect } from '@/components/LifetimeSelect'
 import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { isRunning, type Upload } from '@/hooks/useUploads'
 import { formatDate, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,12 @@ interface FolderPanelProps {
    * Creates a link lasting lifetime ms, forever when null. It shares the
    * ticked photos, or the whole folder when none is ticked.
    */
-  onCreateLink: (lifetime: number | null) => Promise<Share>
+  onCreateLink: (
+    lifetime: number | null,
+    isProtected: boolean,
+  ) => Promise<Share>
+  /** protects a link, or stops protecting it */
+  onProtect: (share: Share, isProtected: boolean) => void
   onRevoke: (share: Share) => void
   /** tells which link the mouse is over, null when it leaves the list */
   onHoverShare: (share: Share | null) => void
@@ -48,6 +54,7 @@ export function FolderPanel({
   onHome,
   onAddPhotos,
   onCreateLink,
+  onProtect,
   onRevoke,
   onHoverShare,
   onSelectAll,
@@ -56,6 +63,8 @@ export function FolderPanel({
   onDeleteFolder,
 }: FolderPanelProps) {
   const [lifetime, setLifetime] = useState<number | null>(null)
+  // whether the next link is created protected
+  const [protectNew, setProtectNew] = useState(false)
   // the link made last, tagged "new" in the list
   const [newestId, setNewestId] = useState<string | null>(null)
   const filePicker = useRef<HTMLInputElement>(null)
@@ -69,7 +78,7 @@ export function FolderPanel({
   }
 
   async function handleCreate() {
-    const share = await onCreateLink(lifetime)
+    const share = await onCreateLink(lifetime, protectNew)
     setNewestId(share.id)
   }
 
@@ -152,6 +161,14 @@ export function FolderPanel({
       <section className={section}>
         <h2 className={heading}>Share</h2>
         <LifetimeSelect value={lifetime} onChange={setLifetime} />
+        <label className="flex cursor-pointer items-center gap-2 text-xs">
+          <Checkbox
+            checked={protectNew}
+            onCheckedChange={(checked) => setProtectNew(checked === true)}
+            className="size-5 bg-secondary-background"
+          />
+          Protected: watermarked, no downloads
+        </label>
         <Button onClick={handleCreate}>
           {selectedCount === 0
             ? 'Create link to the whole folder'
@@ -168,6 +185,7 @@ export function FolderPanel({
               key={share.id}
               share={share}
               isNew={share.id === newestId}
+              onProtect={(isProtected) => onProtect(share, isProtected)}
               onRevoke={() => onRevoke(share)}
               onHover={() => onHoverShare(share)}
             />

@@ -202,12 +202,14 @@ export function Folder() {
         selectedCount={selectedIds.size}
         onHome={handleHome}
         onAddPhotos={addPhotos}
-        onCreateLink={(lifetime) =>
+        onCreateLink={(lifetime, isProtected) =>
           shares.create(
             lifetime,
             selectedIds.size === 0 ? null : [...selectedIds],
+            isProtected,
           )
         }
+        onProtect={shares.protect}
         onRevoke={shares.revoke}
         onHoverShare={setHoveredShare}
         onSelectAll={() =>

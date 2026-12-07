@@ -8,16 +8,25 @@ interface ShareRowProps {
   share: Share
   /** tags the link as the one made last */
   isNew: boolean
+  /** asks to protect the link, or to stop protecting it */
+  onProtect: (isProtected: boolean) => void
   onRevoke: () => void
   /** fires when the mouse enters the row */
   onHover: () => void
 }
 
 /**
- * One share link in the folder panel: its short path, what it shares and
- * until when. Clicking the path or "Copy link" copies the full URL.
+ * One share link in the folder panel: its short path, what it shares, until
+ * when and whether it is protected. Clicking the path or "Copy link" copies
+ * the full URL.
  */
-export function ShareRow({ share, isNew, onRevoke, onHover }: ShareRowProps) {
+export function ShareRow({
+  share,
+  isNew,
+  onProtect,
+  onRevoke,
+  onHover,
+}: ShareRowProps) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
@@ -52,10 +61,23 @@ export function ShareRow({ share, isNew, onRevoke, onHover }: ShareRowProps) {
         {share.expires_at
           ? `expires ${formatDate(share.expires_at)}`
           : 'never expires'}
+        {share.protected && (
+          <>
+            {' · '}
+            <b>protected</b>
+          </>
+        )}
       </span>
       <span className="flex gap-2">
         <Button variant="neutral" size="xs" onClick={handleCopy}>
           {copied ? 'Copied' : 'Copy link'}
+        </Button>
+        <Button
+          variant="neutral"
+          size="xs"
+          onClick={() => onProtect(!share.protected)}
+        >
+          {share.protected ? 'Unprotect' : 'Protect'}
         </Button>
         <Button variant="neutral" size="xs" onClick={onRevoke}>
           Revoke

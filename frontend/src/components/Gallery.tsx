@@ -42,6 +42,9 @@ export function Gallery({ source, fallback }: GalleryProps) {
   }
 
   const allSelected = selectedIds.size === gallery.photos.length
+  const selection = gallery.protected
+    ? undefined
+    : { selectedIds, onToggle: toggle }
 
   function toggleAll() {
     setSelectedIds(
@@ -69,30 +72,33 @@ export function Gallery({ source, fallback }: GalleryProps) {
         </p>
       </header>
 
-      <form
-        method="post"
-        action={zipUrl(source)}
-        onSubmit={handleDownload}
-        className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow"
-      >
-        {[...selectedIds].map((photoId) => (
-          <input key={photoId} type="hidden" name="ids" value={photoId} />
-        ))}
-        <Button type="button" variant="neutral" onClick={toggleAll}>
-          {allSelected ? 'Clear selection' : 'Select all'}
-        </Button>
-        <Button type="submit" disabled={selectedIds.size === 0}>
-          Download selected ({selectedIds.size})
-        </Button>
-        <span className="text-sm">
-          Tick the photos you want, or click one to see it bigger
-        </span>
-      </form>
+      {/* a protected link lets nothing be downloaded: nothing to pick for */}
+      {!gallery.protected && (
+        <form
+          method="post"
+          action={zipUrl(source)}
+          onSubmit={handleDownload}
+          className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow"
+        >
+          {[...selectedIds].map((photoId) => (
+            <input key={photoId} type="hidden" name="ids" value={photoId} />
+          ))}
+          <Button type="button" variant="neutral" onClick={toggleAll}>
+            {allSelected ? 'Clear selection' : 'Select all'}
+          </Button>
+          <Button type="submit" disabled={selectedIds.size === 0}>
+            Download selected ({selectedIds.size})
+          </Button>
+          <span className="text-sm">
+            Tick the photos you want, or click one to see it bigger
+          </span>
+        </form>
+      )}
 
       <PhotoGrid
         photos={gallery.photos}
         onOpen={setOpenIndex}
-        selection={{ selectedIds, onToggle: toggle }}
+        selection={selection}
       />
 
       {openIndex !== null && (
@@ -100,7 +106,7 @@ export function Gallery({ source, fallback }: GalleryProps) {
           photos={gallery.photos}
           index={openIndex}
           onIndex={setOpenIndex}
-          selection={{ selectedIds, onToggle: toggle }}
+          selection={selection}
         />
       )}
     </Page>

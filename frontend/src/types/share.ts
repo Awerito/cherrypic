@@ -9,5 +9,7 @@ export interface Share {
   photo_ids: string[] | null
   /** how many those are */
   photo_count: number | null
+  /** true when it shows watermarked photos and lets nothing be downloaded */
+  protected: boolean
   created_at: string
 }

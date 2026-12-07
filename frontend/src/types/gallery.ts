@@ -1,4 +1,4 @@
-import type { Photo } from './photo'
+import type { GalleryPhoto } from './photo'
 
 /** What a visitor holding a share link gets to see. */
 export interface Gallery {
@@ -6,5 +6,7 @@ export interface Gallery {
   name: string
   /** ISO 8601 timestamp, or null when the link never expires */
   expires_at: string | null
-  photos: Photo[]
+  /** true when the photos are watermarked and cannot be downloaded */
+  protected: boolean
+  photos: GalleryPhoto[]
 }
