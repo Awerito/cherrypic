@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.core.security import require_admin
 from app.routers.ids import object_id
 from app.schemas.shares import ShareIn, ShareMonetization, ShareOut
-from app.services import folders, photos, shares
+from app.services import announcements, folders, photos, shares
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -40,6 +40,8 @@ async def create_share(folder_id: str, body: ShareIn) -> ShareOut:
         raise HTTPException(404)
     photo_ids, cover_ids = await _photos_asked_for(folder["_id"], body)
     share = await shares.create(folder["_id"], body, photo_ids, cover_ids)
+    if body.ends_announcement:
+        await announcements.remove()
     return shares.to_out(share)
 
 
@@ -59,6 +61,8 @@ async def update_share(share_id: str, body: ShareIn) -> ShareOut:
     updated = await shares.update(share["_id"], body, photo_ids, cover_ids)
     if not updated:
         raise HTTPException(404)
+    if body.ends_announcement:
+        await announcements.remove()
     return shares.to_out(updated)
 
 

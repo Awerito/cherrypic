@@ -4,6 +4,7 @@
 FOLDERS = 2
 PHOTOS = 2
 SHARES = 3
+ANNOUNCEMENTS = 1
 
 
 def at(version: int) -> dict:

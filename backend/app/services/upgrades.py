@@ -79,6 +79,7 @@ CURRENT = {
     "folders": versions.FOLDERS,
     "photos": versions.PHOTOS,
     "shares": versions.SHARES,
+    "announcements": versions.ANNOUNCEMENTS,
 }
 
 

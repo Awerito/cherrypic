@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core import config, database
-from app.routers import auth, folders, gallery, photos, shares
+from app.routers import announcements, auth, folders, gallery, photos, shares
 from app.services import folders as folders_service
 from app.services import storage, upgrades
 
@@ -39,6 +39,7 @@ for router in (
     folders.router,
     photos.router,
     shares.router,
+    announcements.router,
     gallery.share_router,
     gallery.home_router,
 ):

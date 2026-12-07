@@ -38,6 +38,9 @@ class ShareIn(BaseModel):
     on_home: bool = False
     # true: the link is the one on top of the home page
     on_top: bool = False
+    # true: the link shows the photos of the announced event, which takes the
+    # announcement down. Not kept with the link
+    ends_announcement: bool = False
 
     @field_validator("expires_at")
     @classmethod
