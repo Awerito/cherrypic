@@ -3,7 +3,8 @@ import io
 import pytest
 
 from app.services import storage
-from tests.conftest import jpeg, register_photo, send_file, stored_image, stored_keys
+from tests.conftest import jpeg, register_photo, send_file, stored_image
+from tests.reset import stored_keys
 
 # an id with the right shape that belongs to nothing
 MISSING = "0123456789abcdef01234567"

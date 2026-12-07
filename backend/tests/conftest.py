@@ -7,41 +7,27 @@ from PIL import Image
 from app.core import config, database
 from app.main import app
 from app.services import storage
+from tests.reset import reset_stores
 
 # every test starts by emptying the database and the bucket: refuse to run
 # against any that is not the suite's own
 assert config.MONGO_DB.endswith("_test"), f"not a test database: {config.MONGO_DB}"
 assert config.S3_BUCKET.endswith("-test"), f"not a test bucket: {config.S3_BUCKET}"
 
-COLLECTIONS = ("folders", "photos", "shares")
-
 
 @pytest.fixture(scope="session", autouse=True)
-async def stores():
-    """Make sure the bucket and the indexes exist, once for the whole run."""
-    existing = [bucket["Name"] for bucket in storage.s3.list_buckets()["Buckets"]]
-    if config.S3_BUCKET not in existing:
-        storage.s3.create_bucket(Bucket=config.S3_BUCKET)
+async def indexes():
+    """Make sure the indexes exist, once for the whole run."""
     await database.ensure_indexes()
 
 
 @pytest.fixture(autouse=True)
-async def empty_stores(stores):
+async def empty_stores(indexes):
     """Empty the database and the bucket before each test.
 
     Before and not after, so what a failed test left behind can be looked at.
     """
-    for collection in COLLECTIONS:
-        await database.db[collection].delete_many({})
-    storage.delete_many(stored_keys())
-
-
-def stored_keys() -> list[str]:
-    """List the key of every object in the bucket."""
-    pages = storage.s3.get_paginator("list_objects_v2").paginate(
-        Bucket=config.S3_BUCKET
-    )
-    return [item["Key"] for page in pages for item in page.get("Contents", [])]
+    await reset_stores()
 
 
 def client() -> AsyncClient:

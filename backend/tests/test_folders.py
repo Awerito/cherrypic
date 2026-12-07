@@ -1,6 +1,6 @@
 import pytest
 
-from tests.conftest import stored_keys
+from tests.reset import stored_keys
 
 # an id with the right shape that belongs to no folder
 MISSING = "0123456789abcdef01234567"

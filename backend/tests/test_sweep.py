@@ -4,7 +4,8 @@ from bson import ObjectId
 
 from app.core.database import db
 from app.services import folders
-from tests.conftest import jpeg, register_photo, send_file, stored_keys
+from tests.conftest import jpeg, register_photo, send_file
+from tests.reset import stored_keys
 
 # older than the two hours after which an unfinished upload is given up on
 LONG_AGO = datetime.now(timezone.utc) - timedelta(hours=3)
