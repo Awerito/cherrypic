@@ -18,8 +18,9 @@ FROM dev AS build
 
 RUN pnpm build
 
-# prod: the default target, Caddy serving the static site and proxying /api
-FROM caddy:2-alpine AS prod
+# prod: the default target, nginx serving the static site and proxying /api
+FROM nginx:stable-alpine-slim AS prod
 
-COPY Caddyfile /etc/caddy/Caddyfile
+# the image builds its config from every template in this folder at start
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /srv
