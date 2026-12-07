@@ -216,6 +216,7 @@ export function Folder() {
           photos={folder.photos}
           index={openIndex}
           onIndex={setOpenIndex}
+          selection={{ selectedIds, onToggle: toggle }}
         />
       )}
 

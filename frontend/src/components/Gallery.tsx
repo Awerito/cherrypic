@@ -3,7 +3,7 @@ import { ApiError } from '@/api/client'
 import { getGallery, photoDownloadUrl, zipUrl } from '@/api/gallery'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import type { Gallery as GalleryData } from '@/types/gallery'
 
 interface GalleryProps {
@@ -100,19 +100,7 @@ export function Gallery({ source, fallback }: GalleryProps) {
           photos={gallery.photos}
           index={openIndex}
           onIndex={setOpenIndex}
-          actions={(photo) => (
-            <>
-              <Button variant="neutral" onClick={() => toggle(photo.id)}>
-                {selectedIds.has(photo.id) ? 'Selected ✓' : 'Select'}
-              </Button>
-              <a
-                href={photoDownloadUrl(source, photo.id)}
-                className={buttonVariants()}
-              >
-                Download
-              </a>
-            </>
-          )}
+          selection={{ selectedIds, onToggle: toggle }}
         />
       )}
     </Page>

@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
 import type { Photo } from '@/types/photo'
 
 interface LightboxProps {
@@ -9,8 +11,11 @@ interface LightboxProps {
   index: number
   /** asks to show another photo, or to close when given null */
   onIndex: (index: number | null) => void
-  /** extra controls for the photo on display, shown over its bottom edge */
-  actions?: (photo: Photo) => ReactNode
+  /** when given, the photo on display gets a checkbox to pick it */
+  selection?: {
+    selectedIds: Set<string>
+    onToggle: (photoId: string) => void
+  }
 }
 
 /**
@@ -25,8 +30,9 @@ const revealed =
  * Full-screen viewer that steps through the photos with the arrows at its
  * sides or the arrow keys, and closes with the X, Escape or a click outside.
  */
-export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
+export function Lightbox({ photos, index, onIndex, selection }: LightboxProps) {
   const photo = photos[index]
+  const selected = selection?.selectedIds.has(photo.id) ?? false
   const previous = index > 0 ? index - 1 : null
   const next = index < photos.length - 1 ? index + 1 : null
 
@@ -57,6 +63,19 @@ export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
           // 2rem: the padding of the dialog above and below
           className="max-h-[calc(100vh-2rem)] rounded-base border-2 border-border object-contain"
         />
+
+        {selection && (
+          <Checkbox
+            aria-label={`Select ${photo.filename}`}
+            checked={selected}
+            onCheckedChange={() => selection.onToggle(photo.id)}
+            className={cn(
+              'absolute top-3 left-3 size-9 cursor-pointer bg-secondary-background',
+              // a ticked box stays in view: it is the state of the photo
+              !selected && revealed,
+            )}
+          />
+        )}
 
         <Button
           variant="neutral"
@@ -92,12 +111,9 @@ export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
         )}
 
         <figcaption
-          className={`absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 ${revealed}`}
+          className={`absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-base border-2 border-border bg-secondary-background px-2 py-1 text-sm font-heading ${revealed}`}
         >
-          <span className="truncate rounded-base border-2 border-border bg-secondary-background px-2 py-1 text-sm font-heading">
-            {photo.filename} · {index + 1} / {photos.length}
-          </span>
-          {actions && <span className="flex gap-3">{actions(photo)}</span>}
+          {photo.filename} · {index + 1} / {photos.length}
         </figcaption>
       </figure>
     </dialog>
