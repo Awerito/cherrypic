@@ -27,11 +27,17 @@ class Access:
     url_ttl: int
     # the only photos the visitor may see, None for every photo of the folder
     photo_ids: list[ObjectId] | None
-    # true: the visitor sees watermarked photos and downloads nothing
+    # true: the visitor sees watermarked photos and cannot download them
     monetized: bool
     # what the visitor reads as the name of what they see, empty for the name
     # of the folder
     title: str
+    # the photos that stay free when the rest is monetized
+    free_ids: list[ObjectId]
+
+    def gives_free(self, photo: dict) -> bool:
+        """Tell whether the visitor gets a photo as it is, and may download it."""
+        return not self.monetized or photo["_id"] in self.free_ids
 
     async def visible(self, wanted: list[ObjectId] | None = None) -> list[dict]:
         """List the photos the visitor may see, ordered by filename.
@@ -60,6 +66,8 @@ async def share_access(token: str) -> Access:
         share["photo_ids"],
         share["monetized"],
         share["title"],
+        # the cover of a monetized link is its free sample
+        share["cover_ids"],
     )
 
 
@@ -69,21 +77,13 @@ async def home_access() -> Access:
     if not folder:
         raise HTTPException(404)
     # the home page is the free showcase: never monetized
-    return Access(folder["_id"], None, storage.URL_TTL, None, False, "")
+    return Access(folder["_id"], None, storage.URL_TTL, None, False, "", [])
 
 
 def gallery_router(prefix: str, grant: Callable) -> APIRouter:
     """Build the public gallery endpoints for one way of granting access."""
     router = APIRouter(prefix=prefix)
     Granted = Annotated[Access, Depends(grant)]
-
-    def grant_download(access: Granted) -> Access:
-        """Grant the originals too, 403 when the visitor's link is monetized."""
-        if access.monetized:
-            raise HTTPException(403)
-        return access
-
-    Downloading = Annotated[Access, Depends(grant_download)]
 
     @router.get("")
     async def get_gallery(access: Granted, response: Response) -> GalleryOut:
@@ -98,18 +98,23 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
             expires_at=access.expires_at,
             monetized=access.monetized,
             photos=[
-                photos.to_visitor(photo, access.url_ttl, access.monetized)
+                photos.to_visitor(photo, access.url_ttl, access.gives_free(photo))
                 for photo in ready
             ],
         )
 
     @router.get("/photos/{photo_id}/download")
-    async def download_photo(access: Downloading, photo_id: str) -> RedirectResponse:
-        """Send the browser to a one-minute URL that downloads the original."""
+    async def download_photo(access: Granted, photo_id: str) -> RedirectResponse:
+        """Send the browser to a one-minute URL that downloads the original.
+
+        403 for a photo the visitor sees but does not get for free.
+        """
         found = await access.visible([object_id(photo_id)])
         if not found:
             raise HTTPException(404)
         photo = found[0]
+        if not access.gives_free(photo):
+            raise HTTPException(403)
         url = storage.download_url(
             storage.original_key(photo["_id"]), photo["filename"], DOWNLOAD_URL_TTL
         )
@@ -117,17 +122,24 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
 
     @router.post("/zip")
     async def download_zip(
-        access: Downloading, ids: Annotated[list[str], Form()]
+        access: Granted, ids: Annotated[list[str], Form()]
     ) -> StreamingResponse:
-        """Stream a ZIP with the originals of the chosen photos."""
+        """Stream a ZIP with the originals of the chosen photos.
+
+        Photos the visitor does not get for free are left out, and 403
+        answers when that leaves none.
+        """
         # access.visible drops any id the visitor was not granted
         found = await access.visible([object_id(photo_id) for photo_id in ids])
         if not found:
             raise HTTPException(404)
+        free = [photo for photo in found if access.gives_free(photo)]
+        if not free:
+            raise HTTPException(403)
         folder = await folders.get(access.folder_id)
         filename = quote(f"{folder['name']}.zip")
         return StreamingResponse(
-            zipper.zip_photos(found),
+            zipper.zip_photos(free),
             media_type="application/zip",
             headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
         )

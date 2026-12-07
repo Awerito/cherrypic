@@ -297,6 +297,62 @@ async def test_a_monetized_link_lets_nothing_be_downloaded(
     assert archive.headers["content-type"] != "application/zip"
 
 
+async def test_the_cover_of_a_monetized_link_is_shown_as_it_is(
+    visitor, summer, create_share
+):
+    sample = summer["photos"]["b.jpg"]["id"]
+    share = await create_share(summer["id"], monetized=True, cover_ids=[sample])
+
+    response = await visitor.get(f"/s/{share['token']}")
+
+    shown = {photo["filename"]: photo for photo in response.json()["photos"]}
+    assert shown["b.jpg"]["free"] is True
+    assert storage.thumb_key(sample) in shown["b.jpg"]["thumb_url"]
+    assert storage.preview_key(sample) in shown["b.jpg"]["preview_url"]
+    assert shown["b.jpg"]["tint"] is None
+    # the rest stays watermarked, and none of its clean files is named
+    for name in ("a.jpg", "c.jpg"):
+        photo = shown[name]
+        assert photo["free"] is False
+        assert storage.protected_thumb_key(photo["id"]) in photo["thumb_url"]
+        assert photo["tint"] is not None
+        for key in (storage.original_key, storage.thumb_key, storage.preview_key):
+            assert key(photo["id"]) not in response.text
+
+
+async def test_the_cover_of_a_monetized_link_can_be_downloaded(
+    visitor, summer, create_share
+):
+    sample = summer["photos"]["b.jpg"]["id"]
+    paid = summer["photos"]["a.jpg"]["id"]
+    share = await create_share(summer["id"], monetized=True, cover_ids=[sample])
+    source = f"/s/{share['token']}"
+
+    assert (await visitor.get(f"{source}/photos/{sample}/download")).status_code == 307
+    assert (await visitor.get(f"{source}/photos/{paid}/download")).status_code == 403
+    # a ZIP of everything holds the sample alone
+    everything = [photo["id"] for photo in summer["photos"].values()]
+    archive = await zip_of(visitor, source, everything)
+    assert ZipFile(io.BytesIO(archive.content)).namelist() == ["b.jpg"]
+    # and one of what is not free is refused
+    assert (await zip_of(visitor, source, [paid])).status_code == 403
+
+
+async def test_a_photo_taken_off_the_cover_stops_being_free_at_once(
+    admin, visitor, summer, create_share
+):
+    sample = summer["photos"]["b.jpg"]["id"]
+    share = await create_share(summer["id"], monetized=True, cover_ids=[sample])
+    download = f"/s/{share['token']}/photos/{sample}/download"
+    assert (await visitor.get(download)).status_code == 307
+
+    await admin.put(f"/shares/{share['id']}", json={"monetized": True})
+
+    assert (await visitor.get(download)).status_code == 403
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+    assert [photo["free"] for photo in gallery["photos"]] == [False, False, False]
+
+
 async def test_a_plain_link_shows_clean_photos_and_no_tint(
     visitor, summer, create_share
 ):
@@ -309,6 +365,7 @@ async def test_a_plain_link_shows_clean_photos_and_no_tint(
         assert storage.thumb_key(photo["id"]) in photo["thumb_url"]
         assert storage.preview_key(photo["id"]) in photo["preview_url"]
         assert photo["tint"] is None
+        assert photo["free"] is True
 
 
 async def test_monetizing_a_link_changes_what_it_shows_at_once(
