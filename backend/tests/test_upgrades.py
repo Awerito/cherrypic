@@ -245,8 +245,8 @@ async def test_a_link_in_an_old_shape_is_brought_to_version_2(old, photo_ids):
     assert await db.shares.find_one({}, {"_id": 0}) == base | {
         "schema_version": 2,
         "photo_ids": photo_ids,
-        # a link made before protection existed stays as open as it was
-        "protected": False,
+        # a link made before links could be monetized stays as free as it was
+        "monetized": False,
     }
 
 
@@ -259,12 +259,12 @@ async def test_an_upgraded_link_still_opens_its_folder(
     # back to the shape links had at version 1
     await db.shares.update_one(
         {"_id": ObjectId(share["id"])},
-        {"$unset": {"protected": "", "photo_ids": "", "schema_version": ""}},
+        {"$unset": {"monetized": "", "photo_ids": "", "schema_version": ""}},
     )
 
     await upgrades.run()
 
     gallery = await visitor.get(f"/s/{share['token']}")
     assert gallery.status_code == 200
-    assert gallery.json()["protected"] is False
+    assert gallery.json()["monetized"] is False
     assert len(gallery.json()["photos"]) == 1

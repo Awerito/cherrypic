@@ -254,15 +254,15 @@ async def test_a_folder_taken_off_the_home_page_stops_being_public(
     assert (await visitor.get("/home")).status_code == 404
 
 
-async def test_a_protected_link_shows_watermarked_photos_with_their_tint(
+async def test_a_monetized_link_shows_watermarked_photos_with_their_tint(
     visitor, summer, create_share
 ):
-    share = await create_share(summer["id"], protected=True)
+    share = await create_share(summer["id"], monetized=True)
 
     response = await visitor.get(f"/s/{share['token']}")
 
     gallery = response.json()
-    assert gallery["protected"] is True
+    assert gallery["monetized"] is True
     assert filenames(gallery) == ["a.jpg", "b.jpg", "c.jpg"]
     for photo in gallery["photos"]:
         assert storage.protected_thumb_key(photo["id"]) in photo["thumb_url"]
@@ -272,10 +272,10 @@ async def test_a_protected_link_shows_watermarked_photos_with_their_tint(
         assert len(photo["tint"]["data"]) > 0
 
 
-async def test_a_protected_link_names_no_clean_file_anywhere(
+async def test_a_monetized_link_names_no_clean_file_anywhere(
     visitor, summer, create_share
 ):
-    share = await create_share(summer["id"], protected=True)
+    share = await create_share(summer["id"], monetized=True)
 
     answer = (await visitor.get(f"/s/{share['token']}")).text
 
@@ -284,10 +284,10 @@ async def test_a_protected_link_names_no_clean_file_anywhere(
             assert key(photo["id"]) not in answer
 
 
-async def test_a_protected_link_lets_nothing_be_downloaded(
+async def test_a_monetized_link_lets_nothing_be_downloaded(
     visitor, summer, create_share
 ):
-    share = await create_share(summer["id"], protected=True)
+    share = await create_share(summer["id"], monetized=True)
     source = f"/s/{share['token']}"
     photo_id = summer["photos"]["a.jpg"]["id"]
 
@@ -307,14 +307,14 @@ async def test_a_plain_link_shows_clean_photos_and_no_tint(
 
     gallery = (await visitor.get(f"/s/{share['token']}")).json()
 
-    assert gallery["protected"] is False
+    assert gallery["monetized"] is False
     for photo in gallery["photos"]:
         assert storage.thumb_key(photo["id"]) in photo["thumb_url"]
         assert storage.preview_key(photo["id"]) in photo["preview_url"]
         assert photo["tint"] is None
 
 
-async def test_protecting_a_link_changes_what_it_shows_at_once(
+async def test_monetizing_a_link_changes_what_it_shows_at_once(
     admin, visitor, summer, create_share
 ):
     share = await create_share(summer["id"])
@@ -323,22 +323,22 @@ async def test_protecting_a_link_changes_what_it_shows_at_once(
     download = f"{source}/photos/{photo_id}/download"
     assert (await visitor.get(download)).status_code == 307
 
-    await admin.put(f"/shares/{share['id']}/protected", json={"protected": True})
+    await admin.put(f"/shares/{share['id']}/monetized", json={"monetized": True})
 
-    assert (await visitor.get(source)).json()["protected"] is True
+    assert (await visitor.get(source)).json()["monetized"] is True
     assert (await visitor.get(download)).status_code == 403
 
-    await admin.put(f"/shares/{share['id']}/protected", json={"protected": False})
+    await admin.put(f"/shares/{share['id']}/monetized", json={"monetized": False})
 
-    assert (await visitor.get(source)).json()["protected"] is False
+    assert (await visitor.get(source)).json()["monetized"] is False
     assert (await visitor.get(download)).status_code == 307
 
 
-async def test_a_protected_link_to_a_selection_shows_only_those_photos(
+async def test_a_monetized_link_to_a_selection_shows_only_those_photos(
     visitor, summer, create_share
 ):
     chosen = [summer["photos"]["a.jpg"]["id"]]
-    share = await create_share(summer["id"], photo_ids=chosen, protected=True)
+    share = await create_share(summer["id"], photo_ids=chosen, monetized=True)
 
     gallery = (await visitor.get(f"/s/{share['token']}")).json()
 
@@ -346,10 +346,10 @@ async def test_a_protected_link_to_a_selection_shows_only_those_photos(
     assert gallery["photos"][0]["tint"] is not None
 
 
-async def test_the_home_page_is_never_protected(admin, visitor, summer):
+async def test_the_home_page_is_never_monetized(admin, visitor, summer):
     await admin.put(f"/folders/{summer['id']}/home", json={"on_home": True})
 
     gallery = (await visitor.get("/home")).json()
 
-    assert gallery["protected"] is False
+    assert gallery["monetized"] is False
     assert all(photo["tint"] is None for photo in gallery["photos"])

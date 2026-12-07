@@ -28,7 +28,7 @@ class Access:
     # the only photos the visitor may see, None for every photo of the folder
     photo_ids: list[ObjectId] | None
     # true: the visitor sees watermarked photos and downloads nothing
-    protected: bool
+    monetized: bool
 
     async def visible(self, wanted: list[ObjectId] | None = None) -> list[dict]:
         """List the photos the visitor may see, ordered by filename.
@@ -55,7 +55,7 @@ async def share_access(token: str) -> Access:
         share["expires_at"],
         shares.lifetime(share),
         share["photo_ids"],
-        share["protected"],
+        share["monetized"],
     )
 
 
@@ -64,7 +64,7 @@ async def home_access() -> Access:
     folder = await folders.get_home()
     if not folder:
         raise HTTPException(404)
-    # the home page is the free showcase: never protected
+    # the home page is the free showcase: never monetized
     return Access(folder["_id"], None, storage.URL_TTL, None, False)
 
 
@@ -74,8 +74,8 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
     Granted = Annotated[Access, Depends(grant)]
 
     def grant_download(access: Granted) -> Access:
-        """Grant the originals too, 403 when the visitor's link is protected."""
-        if access.protected:
+        """Grant the originals too, 403 when the visitor's link is monetized."""
+        if access.monetized:
             raise HTTPException(403)
         return access
 
@@ -92,9 +92,9 @@ def gallery_router(prefix: str, grant: Callable) -> APIRouter:
         return GalleryOut(
             name=folder["name"],
             expires_at=access.expires_at,
-            protected=access.protected,
+            monetized=access.monetized,
             photos=[
-                photos.to_visitor(photo, access.url_ttl, access.protected)
+                photos.to_visitor(photo, access.url_ttl, access.monetized)
                 for photo in ready
             ],
         )

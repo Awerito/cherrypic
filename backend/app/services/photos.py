@@ -36,14 +36,14 @@ def to_out(photo: dict) -> PhotoOut:
     )
 
 
-def to_visitor(photo: dict, url_ttl: int, protected: bool) -> GalleryPhoto:
+def to_visitor(photo: dict, url_ttl: int, monetized: bool) -> GalleryPhoto:
     """Shape a processed photo for a visitor, with URLs valid for url_ttl seconds.
 
-    When protected, the URLs lead to the watermarked versions and the tint
+    When monetized, the URLs lead to the watermarked versions and the tint
     goes along. The clean versions are then not named anywhere.
     """
-    thumb = storage.protected_thumb_key if protected else storage.thumb_key
-    preview = storage.protected_preview_key if protected else storage.preview_key
+    thumb = storage.protected_thumb_key if monetized else storage.thumb_key
+    preview = storage.protected_preview_key if monetized else storage.preview_key
     return GalleryPhoto(
         id=str(photo["_id"]),
         filename=photo["filename"],
@@ -51,7 +51,7 @@ def to_visitor(photo: dict, url_ttl: int, protected: bool) -> GalleryPhoto:
         height=photo["height"],
         thumb_url=storage.read_url(thumb(photo["_id"]), url_ttl),
         preview_url=storage.read_url(preview(photo["_id"]), url_ttl),
-        tint=photo["tint"] if protected else None,
+        tint=photo["tint"] if monetized else None,
     )
 
 

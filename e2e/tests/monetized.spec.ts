@@ -7,8 +7,8 @@ async function newestLink(admin: Page) {
   return shown.match(/\/s\/\S+/)![0]
 }
 
-/** Checks that a visitor is looking at the protected view of the folder. */
-async function expectProtected(visitor: Page) {
+/** Checks that a visitor is looking at the monetized view of the folder. */
+async function expectMonetized(visitor: Page) {
   await expect(visitor.getByRole('heading', { name: 'summer' })).toBeVisible()
   for (const name of PHOTOS) {
     const photo = visitor.getByRole('img', { name })
@@ -30,31 +30,31 @@ async function expectProtected(visitor: Page) {
   await expect(visitor.getByRole('button', { name: /select/i })).toHaveCount(0)
 }
 
-test('a link created protected shows watermarked photos and no downloads', async ({
+test('a link created monetized shows watermarked photos and no downloads', async ({
   admin,
   summer,
   visitor,
 }) => {
   await admin.goto(summer.path)
-  await admin.getByText('Protected: watermarked, no downloads').click()
+  await admin.getByText('Monetized: watermarked, no free downloads').click()
 
   await admin
     .getByRole('button', { name: 'Create link to the whole folder' })
     .click()
 
   await expect(
-    admin.getByText('Whole folder · never expires · protected'),
+    admin.getByText('Whole folder · never expires · monetized'),
   ).toBeVisible()
   await visitor.goto(await newestLink(admin))
-  await expectProtected(visitor)
+  await expectMonetized(visitor)
 })
 
-test('the enlarged photo of a protected link is the watermarked one', async ({
+test('the enlarged photo of a monetized link is the watermarked one', async ({
   admin,
   summer,
   visitor,
 }) => {
-  await visitor.goto(await shareLink(admin, summer, { protected: true }))
+  await visitor.goto(await shareLink(admin, summer, { monetized: true }))
 
   await visitor.getByRole('button', { name: 'a.jpg' }).click()
 
@@ -72,7 +72,7 @@ test('the enlarged photo of a protected link is the watermarked one', async ({
   await expect(dialog.locator('figcaption')).toHaveText('b.jpg · 2 / 3')
 })
 
-test('a link is protected, and freed again, after it was handed out', async ({
+test('a link is monetized, and freed again, after it was handed out', async ({
   admin,
   summer,
   visitor,
@@ -84,18 +84,18 @@ test('a link is protected, and freed again, after it was handed out', async ({
   ).toBeVisible()
   await admin.goto(summer.path)
 
-  await admin.getByRole('button', { name: 'Protect', exact: true }).click()
+  await admin.getByRole('button', { name: 'Monetize', exact: true }).click()
 
   await expect(
-    admin.getByText('Whole folder · never expires · protected'),
+    admin.getByText('Whole folder · never expires · monetized'),
   ).toBeVisible()
   await visitor.reload()
-  await expectProtected(visitor)
+  await expectMonetized(visitor)
 
-  await admin.getByRole('button', { name: 'Unprotect' }).click()
+  await admin.getByRole('button', { name: 'Make free' }).click()
 
   await expect(
-    admin.getByRole('button', { name: 'Protect', exact: true }),
+    admin.getByRole('button', { name: 'Monetize', exact: true }),
   ).toBeVisible()
   await visitor.reload()
   await expect(
@@ -107,12 +107,12 @@ test('a link is protected, and freed again, after it was handed out', async ({
   )
 })
 
-test('asking the server directly does not get past a protected link', async ({
+test('asking the server directly does not get past a monetized link', async ({
   admin,
   summer,
   visitor,
 }) => {
-  const link = await shareLink(admin, summer, { protected: true })
+  const link = await shareLink(admin, summer, { monetized: true })
   const photoId = summer.photoIds['a.jpg']
 
   const download = await visitor.request.get(

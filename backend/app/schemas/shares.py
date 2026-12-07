@@ -12,7 +12,7 @@ class ShareCreate(BaseModel):
     # None: the link shows the whole folder, including photos added later
     photo_ids: list[str] | None = Field(default=None, min_length=1)
     # true: the link shows watermarked photos and lets nothing be downloaded
-    protected: bool = False
+    monetized: bool = False
 
     @field_validator("expires_at")
     @classmethod
@@ -25,8 +25,8 @@ class ShareCreate(BaseModel):
         return clock.to_stored(value)
 
 
-class ShareProtection(BaseModel):
-    protected: bool
+class ShareMonetization(BaseModel):
+    monetized: bool
 
 
 class ShareOut(BaseModel):
@@ -37,7 +37,7 @@ class ShareOut(BaseModel):
     photo_ids: list[str] | None
     # how many those are
     photo_count: int | None
-    protected: bool
+    monetized: bool
     created_at: datetime
 
 
@@ -47,5 +47,5 @@ class GalleryOut(BaseModel):
     name: str
     expires_at: datetime | None
     # true: the photos are watermarked and cannot be downloaded
-    protected: bool
+    monetized: bool
     photos: list[GalleryPhoto]

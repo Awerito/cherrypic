@@ -18,7 +18,7 @@ def to_out(share: dict) -> ShareOut:
         expires_at=share["expires_at"],
         photo_ids=None if limited_to is None else [str(id) for id in limited_to],
         photo_count=None if limited_to is None else len(limited_to),
-        protected=share["protected"],
+        monetized=share["monetized"],
         created_at=share["created_at"],
     )
 
@@ -33,11 +33,11 @@ async def create(
     folder_id: ObjectId,
     expires_at: datetime | None,
     limited_to: list[ObjectId] | None,
-    protected: bool,
+    monetized: bool,
 ) -> dict:
     """Create a link to a folder, or to only some of its photos.
 
-    limited_to names those photos, None for the whole folder. A protected
+    limited_to names those photos, None for the whole folder. A monetized
     link shows watermarked photos and lets nothing be downloaded.
     """
     share = {
@@ -47,7 +47,7 @@ async def create(
         "token": secrets.token_urlsafe(16),
         "expires_at": expires_at,
         "photo_ids": limited_to,
-        "protected": protected,
+        "monetized": monetized,
         "created_at": clock.now(),
     }
     await db.shares.insert_one(share)
@@ -60,14 +60,14 @@ async def list_valid(folder_id: ObjectId) -> list[dict]:
     return await shares.sort("created_at", -1).to_list()
 
 
-async def set_protected(share_id: ObjectId, protected: bool) -> dict | None:
-    """Protect a link or stop protecting it.
+async def set_monetized(share_id: ObjectId, monetized: bool) -> dict | None:
+    """Monetize a link or stop monetizing it.
 
     Returns None when the link does not exist or has expired.
     """
     return await db.shares.find_one_and_update(
         {"_id": share_id} | _not_expired(),
-        {"$set": {"protected": protected}},
+        {"$set": {"monetized": monetized}},
         return_document=ReturnDocument.AFTER,
     )
 

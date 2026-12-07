@@ -10,6 +10,6 @@ export interface Share {
   /** how many those are */
   photo_count: number | null
   /** true when it shows watermarked photos and lets nothing be downloaded */
-  protected: boolean
+  monetized: boolean
   created_at: string
 }

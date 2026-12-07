@@ -8,8 +8,8 @@ interface ShareRowProps {
   share: Share
   /** tags the link as the one made last */
   isNew: boolean
-  /** asks to protect the link, or to stop protecting it */
-  onProtect: (isProtected: boolean) => void
+  /** asks to monetize the link, or to stop monetizing it */
+  onMonetize: (isMonetized: boolean) => void
   onRevoke: () => void
   /** fires when the mouse enters the row */
   onHover: () => void
@@ -17,13 +17,13 @@ interface ShareRowProps {
 
 /**
  * One share link in the folder panel: its short path, what it shares, until
- * when and whether it is protected. Clicking the path or "Copy link" copies
+ * when and whether it is monetized. Clicking the path or "Copy link" copies
  * the full URL.
  */
 export function ShareRow({
   share,
   isNew,
-  onProtect,
+  onMonetize,
   onRevoke,
   onHover,
 }: ShareRowProps) {
@@ -61,10 +61,10 @@ export function ShareRow({
         {share.expires_at
           ? `expires ${formatDate(share.expires_at)}`
           : 'never expires'}
-        {share.protected && (
+        {share.monetized && (
           <>
             {' · '}
-            <b>protected</b>
+            <b>monetized</b>
           </>
         )}
       </span>
@@ -75,9 +75,9 @@ export function ShareRow({
         <Button
           variant="neutral"
           size="xs"
-          onClick={() => onProtect(!share.protected)}
+          onClick={() => onMonetize(!share.monetized)}
         >
-          {share.protected ? 'Unprotect' : 'Protect'}
+          {share.monetized ? 'Make free' : 'Monetize'}
         </Button>
         <Button variant="neutral" size="xs" onClick={onRevoke}>
           Revoke

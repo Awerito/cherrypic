@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.security import require_admin
 from app.routers.ids import object_id
-from app.schemas.shares import ShareCreate, ShareOut, ShareProtection
+from app.schemas.shares import ShareCreate, ShareMonetization, ShareOut
 from app.services import folders, photos, shares
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -22,7 +22,7 @@ async def create_share(folder_id: str, body: ShareCreate) -> ShareOut:
             raise HTTPException(422, "none of the photos belongs to the folder")
         limited_to = [photo["_id"] for photo in found]
     share = await shares.create(
-        folder["_id"], body.expires_at, limited_to, body.protected
+        folder["_id"], body.expires_at, limited_to, body.monetized
     )
     return shares.to_out(share)
 
@@ -33,10 +33,10 @@ async def list_shares(folder_id: str) -> list[ShareOut]:
     return [shares.to_out(share) for share in valid]
 
 
-@router.put("/shares/{share_id}/protected")
-async def set_share_protected(share_id: str, body: ShareProtection) -> ShareOut:
+@router.put("/shares/{share_id}/monetized")
+async def set_share_monetized(share_id: str, body: ShareMonetization) -> ShareOut:
     """Make a link show watermarked photos without downloads, or stop it."""
-    share = await shares.set_protected(object_id(share_id), body.protected)
+    share = await shares.set_monetized(object_id(share_id), body.monetized)
     if not share:
         raise HTTPException(404)
     return shares.to_out(share)

@@ -42,7 +42,7 @@ export function Gallery({ source, fallback }: GalleryProps) {
   }
 
   const allSelected = selectedIds.size === gallery.photos.length
-  const selection = gallery.protected
+  const selection = gallery.monetized
     ? undefined
     : { selectedIds, onToggle: toggle }
 
@@ -72,8 +72,8 @@ export function Gallery({ source, fallback }: GalleryProps) {
         </p>
       </header>
 
-      {/* a protected link lets nothing be downloaded: nothing to pick for */}
-      {!gallery.protected && (
+      {/* a monetized link lets nothing be downloaded: nothing to pick for */}
+      {!gallery.monetized && (
         <form
           method="post"
           action={zipUrl(source)}

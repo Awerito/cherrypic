@@ -45,6 +45,6 @@ class Tint(BaseModel):
 class GalleryPhoto(PhotoOut):
     """A photo as a visitor gets it."""
 
-    # on a protected link the two URLs lead to black and white, watermarked
+    # on a monetized link the two URLs lead to black and white, watermarked
     # versions, and this carries the colours. None on any other link
     tint: Tint | None

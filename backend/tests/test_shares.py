@@ -221,49 +221,49 @@ async def test_a_selection_left_without_photos_is_deleted(
     assert [link["id"] for link in await links_of(admin, folder["id"])] == [whole["id"]]
 
 
-async def test_a_link_is_not_protected_unless_asked(create_folder, create_share):
+async def test_a_link_is_not_monetized_unless_asked(create_folder, create_share):
     folder = await create_folder("Summer")
 
     plain = await create_share(folder["id"])
-    protected = await create_share(folder["id"], protected=True)
+    monetized = await create_share(folder["id"], monetized=True)
 
-    assert plain["protected"] is False
-    assert protected["protected"] is True
+    assert plain["monetized"] is False
+    assert monetized["monetized"] is True
 
 
-async def test_a_link_can_be_protected_later_and_freed_again(
+async def test_a_link_can_be_monetized_later_and_freed_again(
     admin, create_folder, create_share
 ):
     folder = await create_folder("Summer")
     share = await create_share(folder["id"])
 
     switched = await admin.put(
-        f"/shares/{share['id']}/protected", json={"protected": True}
+        f"/shares/{share['id']}/monetized", json={"monetized": True}
     )
 
     assert switched.status_code == 200
-    assert switched.json() == share | {"protected": True}
+    assert switched.json() == share | {"monetized": True}
     assert await links_of(admin, folder["id"]) == [switched.json()]
 
     freed = await admin.put(
-        f"/shares/{share['id']}/protected", json={"protected": False}
+        f"/shares/{share['id']}/monetized", json={"monetized": False}
     )
 
     assert freed.json() == share
     assert await links_of(admin, folder["id"]) == [share]
 
 
-async def test_protecting_is_for_the_admin_and_for_links_that_exist(
+async def test_monetizing_is_for_the_admin_and_for_links_that_exist(
     admin, visitor, create_folder, create_share
 ):
     folder = await create_folder("Summer")
     share = await create_share(folder["id"], expires_at=in_an_hour())
-    path = f"/shares/{share['id']}/protected"
+    path = f"/shares/{share['id']}/monetized"
 
-    assert (await visitor.put(path, json={"protected": True})).status_code == 401
-    missing = await admin.put(f"/shares/{MISSING}/protected", json={"protected": True})
+    assert (await visitor.put(path, json={"monetized": True})).status_code == 401
+    missing = await admin.put(f"/shares/{MISSING}/monetized", json={"monetized": True})
     assert missing.status_code == 404
     assert (await admin.put(path, json={})).status_code == 422
 
     await expire(share)
-    assert (await admin.put(path, json={"protected": True})).status_code == 404
+    assert (await admin.put(path, json={"monetized": True})).status_code == 404

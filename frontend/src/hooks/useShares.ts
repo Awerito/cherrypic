@@ -3,7 +3,7 @@ import {
   createShare,
   listShares,
   revokeShare,
-  setShareProtected,
+  setShareMonetized,
 } from '@/api/shares'
 import type { Share } from '@/types/share'
 
@@ -27,17 +27,17 @@ export function useShares(folderId: string) {
   async function create(
     lifetime: number | null,
     photoIds: string[] | null,
-    isProtected: boolean,
+    isMonetized: boolean,
   ) {
     const expiresAt = lifetime === null ? null : new Date(Date.now() + lifetime)
-    const share = await createShare(folderId, expiresAt, photoIds, isProtected)
+    const share = await createShare(folderId, expiresAt, photoIds, isMonetized)
     setShares((current) => [share, ...current])
     return share
   }
 
-  /** Protects a link, or stops protecting it. */
-  async function protect(share: Share, isProtected: boolean) {
-    const updated = await setShareProtected(share.id, isProtected)
+  /** Monetizes a link, or stops monetizing it. */
+  async function monetize(share: Share, isMonetized: boolean) {
+    const updated = await setShareMonetized(share.id, isMonetized)
     setShares((current) =>
       current.map((other) => (other.id === updated.id ? updated : other)),
     )
@@ -48,5 +48,5 @@ export function useShares(folderId: string) {
     setShares((current) => current.filter((other) => other.id !== share.id))
   }
 
-  return { shares, create, protect, revoke, reload }
+  return { shares, create, monetize, revoke, reload }
 }

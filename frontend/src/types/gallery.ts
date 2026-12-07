@@ -7,6 +7,6 @@ export interface Gallery {
   /** ISO 8601 timestamp, or null when the link never expires */
   expires_at: string | null
   /** true when the photos are watermarked and cannot be downloaded */
-  protected: boolean
+  monetized: boolean
   photos: GalleryPhoto[]
 }

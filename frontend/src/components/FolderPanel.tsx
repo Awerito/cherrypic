@@ -26,10 +26,10 @@ interface FolderPanelProps {
    */
   onCreateLink: (
     lifetime: number | null,
-    isProtected: boolean,
+    isMonetized: boolean,
   ) => Promise<Share>
-  /** protects a link, or stops protecting it */
-  onProtect: (share: Share, isProtected: boolean) => void
+  /** monetizes a link, or stops monetizing it */
+  onMonetize: (share: Share, isMonetized: boolean) => void
   onRevoke: (share: Share) => void
   /** tells which link the mouse is over, null when it leaves the list */
   onHoverShare: (share: Share | null) => void
@@ -54,7 +54,7 @@ export function FolderPanel({
   onHome,
   onAddPhotos,
   onCreateLink,
-  onProtect,
+  onMonetize,
   onRevoke,
   onHoverShare,
   onSelectAll,
@@ -63,8 +63,8 @@ export function FolderPanel({
   onDeleteFolder,
 }: FolderPanelProps) {
   const [lifetime, setLifetime] = useState<number | null>(null)
-  // whether the next link is created protected
-  const [protectNew, setProtectNew] = useState(false)
+  // whether the next link is created monetized
+  const [monetizeNew, setMonetizeNew] = useState(false)
   // the link made last, tagged "new" in the list
   const [newestId, setNewestId] = useState<string | null>(null)
   const filePicker = useRef<HTMLInputElement>(null)
@@ -78,7 +78,7 @@ export function FolderPanel({
   }
 
   async function handleCreate() {
-    const share = await onCreateLink(lifetime, protectNew)
+    const share = await onCreateLink(lifetime, monetizeNew)
     setNewestId(share.id)
   }
 
@@ -163,11 +163,11 @@ export function FolderPanel({
         <LifetimeSelect value={lifetime} onChange={setLifetime} />
         <label className="flex cursor-pointer items-center gap-2 text-xs">
           <Checkbox
-            checked={protectNew}
-            onCheckedChange={(checked) => setProtectNew(checked === true)}
+            checked={monetizeNew}
+            onCheckedChange={(checked) => setMonetizeNew(checked === true)}
             className="size-5 bg-secondary-background"
           />
-          Protected: watermarked, no downloads
+          Monetized: watermarked, no free downloads
         </label>
         <Button onClick={handleCreate}>
           {selectedCount === 0
@@ -185,7 +185,7 @@ export function FolderPanel({
               key={share.id}
               share={share}
               isNew={share.id === newestId}
-              onProtect={(isProtected) => onProtect(share, isProtected)}
+              onMonetize={(isMonetized) => onMonetize(share, isMonetized)}
               onRevoke={() => onRevoke(share)}
               onHover={() => onHoverShare(share)}
             />

@@ -81,12 +81,12 @@ export { expect } from '@playwright/test'
 
 /**
  * Creates a link to a whole folder through the API and returns its public
- * path. `protected` makes it a protected link.
+ * path. `monetized` makes it a monetized link.
  */
 export async function shareLink(
   admin: Page,
   folder: Folder,
-  options: { protected?: boolean } = {},
+  options: { monetized?: boolean } = {},
 ): Promise<string> {
   const created = await admin.request.post(`/api/folders/${folder.id}/shares`, {
     data: options,

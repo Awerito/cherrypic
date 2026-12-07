@@ -28,13 +28,13 @@ async def photos_to_2():
 
 
 async def shares_to_2():
-    """Make every link say what it covers and that it is not protected."""
+    """Make every link say what it covers and that it is not monetized."""
     old = versions.at(1)
     await db.shares.update_many(
         old | {"photo_ids": {"$exists": False}}, {"$set": {"photo_ids": None}}
     )
     await db.shares.update_many(
-        old, {"$set": {"protected": False, "schema_version": 2}}
+        old, {"$set": {"monetized": False, "schema_version": 2}}
     )
 
 
