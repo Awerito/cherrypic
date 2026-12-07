@@ -20,6 +20,7 @@ def to_out(share: dict) -> ShareOut:
         id=str(share["_id"]),
         token=share["token"],
         expires_at=share["expires_at"],
+        photo_ids=None if limited_to is None else [str(id) for id in limited_to],
         photo_count=None if limited_to is None else len(limited_to),
         created_at=share["created_at"],
     )

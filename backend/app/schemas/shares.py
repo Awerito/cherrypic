@@ -23,7 +23,9 @@ class ShareOut(BaseModel):
     id: str
     token: str
     expires_at: datetime | None
-    # how many photos the link is limited to, None when it shows the whole folder
+    # the photos the link is limited to, None when it shows the whole folder
+    photo_ids: list[str] | None
+    # how many those are
     photo_count: int | None
     created_at: datetime
 
