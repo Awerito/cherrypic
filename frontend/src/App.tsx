@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AdminLayout } from '@/components/AdminLayout'
 import { Folder } from '@/pages/Folder'
 import { Folders } from '@/pages/Folders'
+import { Gallery } from '@/pages/Gallery'
 import { Login } from '@/pages/Login'
 
 function App() {
@@ -9,6 +10,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        {/* public: opened by whoever holds a share link */}
+        <Route path="/s/:token" element={<Gallery />} />
         {/* every route nested here requires an admin session */}
         <Route element={<AdminLayout />}>
           <Route index element={<Folders />} />

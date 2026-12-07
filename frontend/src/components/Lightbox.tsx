@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Photo } from '@/types/photo'
 
@@ -8,10 +8,12 @@ interface LightboxProps {
   index: number
   /** asks to show another photo, or to close when given null */
   onIndex: (index: number | null) => void
+  /** extra controls for the photo on display, shown in the bar */
+  actions?: (photo: Photo) => ReactNode
 }
 
 /** Full-screen viewer that steps through the photos with buttons or arrow keys. */
-export function Lightbox({ photos, index, onIndex }: LightboxProps) {
+export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
   const photo = photos[index]
   const previous = index > 0 ? index - 1 : null
   const next = index < photos.length - 1 ? index + 1 : null
@@ -49,6 +51,7 @@ export function Lightbox({ photos, index, onIndex }: LightboxProps) {
           {photo.filename} · {index + 1} / {photos.length}
         </span>
         <div className="flex gap-3">
+          {actions?.(photo)}
           <Button
             variant="neutral"
             disabled={next === null}
