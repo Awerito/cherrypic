@@ -21,3 +21,9 @@
 - Loupe with a quota, as a cheaper way to let a visitor check sharpness: a
   click fetches a small marked crop at higher resolution, and the backend
   caps how much of each photo a visit can fetch.
+- "Tell me when the photos are up" on the announcement of a coming event: a
+  visitor leaves an email and gets a message when its album is published.
+  Needs sending email, which purchases need too.
+- More than one announcement of a coming event at a time.
+- A ready-made picture of an announcement for a story on social networks,
+  with the link to go with it.
