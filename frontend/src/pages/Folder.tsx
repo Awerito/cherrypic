@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useOutletContext, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { deleteFolder, getFolder, setFolderHome } from '@/api/folders'
 import { deletePhotos } from '@/api/photos'
+import type { SetHeaderTitle } from '@/components/AdminLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FolderPanel } from '@/components/FolderPanel'
 import { Lightbox } from '@/components/Lightbox'
@@ -41,6 +42,7 @@ export function Folder() {
   const { uploads, start } = useUploads()
   const shares = useShares(folderId)
   const navigate = useNavigate()
+  const setHeaderTitle = useOutletContext<SetHeaderTitle>()
 
   // upload into this folder, possibly started from the folder list
   const upload = uploads[folderId]
@@ -58,6 +60,13 @@ export function Folder() {
         setNotFound(true)
       })
   }, [folderId])
+
+  // the folder name lives in the page header, after "cherrypic /"
+  const folderName = folder?.name ?? null
+  useEffect(() => {
+    setHeaderTitle(folderName)
+    return () => setHeaderTitle(null)
+  }, [setHeaderTitle, folderName])
 
   // add each photo to the grid as soon as its upload finishes
   useEffect(() => {
@@ -151,8 +160,7 @@ export function Folder() {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className="flex flex-col gap-4">
-        <h1 className="text-3xl">{folder.name}</h1>
+      <div>
         {folder.photos.length === 0 ? (
           <p>Photos show up here as they finish uploading</p>
         ) : (
