@@ -10,6 +10,11 @@ class PhotoSelection(BaseModel):
     photo_ids: list[str] = Field(min_length=1)
 
 
+class PhotosDeleted(BaseModel):
+    # true when the deletion left the folder without photos, which deletes it
+    folder_deleted: bool
+
+
 class PhotoUpload(BaseModel):
     id: str
     # presigned URL the browser sends the file to with a PUT

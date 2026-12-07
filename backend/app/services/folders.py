@@ -1,20 +1,43 @@
+import asyncio
 from datetime import datetime, timezone
 
 from bson import ObjectId
 from pymongo import ReturnDocument
 
 from app.core.database import db
-from app.schemas.folders import FolderOut
-from app.services import photos, shares
+from app.schemas.folders import CoverPhoto, FolderOut
+from app.services import photos, shares, storage
+
+# photos shown for a folder in the folder list
+COVER_PHOTOS = 6
 
 
-def to_out(folder: dict) -> FolderOut:
+async def to_out(folder: dict) -> FolderOut:
+    """Shape a folder, with the summary of its photos and share links."""
+    # ponytail: three queries per folder, turn into aggregations over all
+    # folders at once if the folder list gets slow
+    photo_count, cover, valid_shares = await asyncio.gather(
+        photos.count_ready(folder["_id"]),
+        photos.first_ready(folder["_id"], COVER_PHOTOS),
+        shares.list_valid(folder["_id"]),
+    )
     return FolderOut(
         id=str(folder["_id"]),
         name=folder["name"],
         # folders stored before this field existed do not carry it
         on_home=folder.get("on_home", False),
         created_at=folder["created_at"],
+        photo_count=photo_count,
+        cover=[
+            CoverPhoto(
+                id=str(photo["_id"]),
+                width=photo["width"],
+                height=photo["height"],
+                thumb_url=storage.read_url(storage.thumb_key(photo["_id"])),
+            )
+            for photo in cover
+        ],
+        shares=[shares.to_out(share) for share in valid_shares],
     )
 
 
@@ -48,6 +71,16 @@ async def delete(folder_id: ObjectId) -> bool:
     await shares.delete_all(folder_id)
     await db.folders.delete_one({"_id": folder_id})
     return True
+
+
+async def delete_if_empty(folder_id: ObjectId) -> bool:
+    """Delete a folder left without photos: empty folders do not exist.
+
+    Returns whether it was deleted.
+    """
+    if await photos.count_all(folder_id) > 0:
+        return False
+    return await delete(folder_id)
 
 
 async def get_home() -> dict | None:

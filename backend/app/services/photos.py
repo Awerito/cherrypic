@@ -112,6 +112,21 @@ async def delete_selected(folder_id: ObjectId, photo_ids: list[ObjectId]):
     await _remove(await selected.to_list())
 
 
+async def count_all(folder_id: ObjectId) -> int:
+    """Count the photos of a folder, including those still being uploaded."""
+    return await db.photos.count_documents({"folder_id": folder_id})
+
+
+async def count_ready(folder_id: ObjectId) -> int:
+    return await db.photos.count_documents({"folder_id": folder_id, "ready": True})
+
+
+async def first_ready(folder_id: ObjectId, limit: int) -> list[dict]:
+    """List the first processed photos of a folder by filename."""
+    photos = db.photos.find({"folder_id": folder_id, "ready": True})
+    return await photos.sort("filename", 1).limit(limit).to_list()
+
+
 async def list_ready(folder_id: ObjectId) -> list[dict]:
     """List the processed photos of a folder, ordered by filename."""
     photos = db.photos.find({"folder_id": folder_id, "ready": True})

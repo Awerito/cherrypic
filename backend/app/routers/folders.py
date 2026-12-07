@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.security import require_admin
@@ -10,12 +12,13 @@ router = APIRouter(dependencies=[Depends(require_admin)])
 
 @router.post("/folders")
 async def create_folder(body: FolderCreate) -> FolderOut:
-    return folders.to_out(await folders.create(body.name))
+    return await folders.to_out(await folders.create(body.name))
 
 
 @router.get("/folders")
 async def list_folders() -> list[FolderOut]:
-    return [folders.to_out(folder) for folder in await folders.list_all()]
+    every = await folders.list_all()
+    return await asyncio.gather(*(folders.to_out(folder) for folder in every))
 
 
 @router.delete("/folders/{folder_id}", status_code=204)
@@ -31,7 +34,7 @@ async def set_folder_home(folder_id: str, body: FolderHome) -> FolderOut:
     folder = await folders.set_home(object_id(folder_id), body.on_home)
     if not folder:
         raise HTTPException(404)
-    return folders.to_out(folder)
+    return await folders.to_out(folder)
 
 
 @router.get("/folders/{folder_id}")
@@ -39,8 +42,9 @@ async def get_folder(folder_id: str) -> FolderDetail:
     folder = await folders.get(object_id(folder_id))
     if not folder:
         raise HTTPException(404)
+    summary = await folders.to_out(folder)
     ready = await photos.list_ready(folder["_id"])
     return FolderDetail(
-        **folders.to_out(folder).model_dump(),
+        **summary.model_dump(),
         photos=[photos.to_out(photo) for photo in ready],
     )
