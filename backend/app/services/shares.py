@@ -120,18 +120,6 @@ async def get(share_id: ObjectId) -> dict | None:
     return await db.shares.find_one({"_id": share_id} | _not_expired())
 
 
-async def set_monetized(share_id: ObjectId, monetized: bool) -> dict | None:
-    """Monetize a link or stop monetizing it.
-
-    Returns None when the link does not exist or has expired.
-    """
-    return await db.shares.find_one_and_update(
-        {"_id": share_id} | _not_expired(),
-        {"$set": {"monetized": monetized}},
-        return_document=ReturnDocument.AFTER,
-    )
-
-
 async def revoke(share_id: ObjectId) -> bool:
     """Delete a link. Returns False when it did not exist."""
     result = await db.shares.delete_one({"_id": share_id})

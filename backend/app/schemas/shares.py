@@ -59,10 +59,6 @@ class ShareIn(BaseModel):
         return self
 
 
-class ShareMonetization(BaseModel):
-    monetized: bool
-
-
 class ShareOut(BaseModel):
     id: str
     token: str

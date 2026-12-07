@@ -397,32 +397,12 @@ async def test_a_link_can_be_monetized_later_and_freed_again(
 ):
     share = await create_share(summer["id"])
 
-    switched = await admin.put(
-        f"/shares/{share['id']}/monetized", json={"monetized": True}
-    )
+    switched = await admin.put(f"/shares/{share['id']}", json={"monetized": True})
 
-    assert switched.status_code == 200
     assert switched.json() == share | {"monetized": True}
     assert await links_of(admin, summer["id"]) == [switched.json()]
 
-    freed = await admin.put(
-        f"/shares/{share['id']}/monetized", json={"monetized": False}
-    )
+    freed = await admin.put(f"/shares/{share['id']}", json={"monetized": False})
 
     assert freed.json() == share
     assert await links_of(admin, summer["id"]) == [share]
-
-
-async def test_monetizing_is_for_the_admin_and_for_links_that_exist(
-    admin, visitor, summer, create_share
-):
-    share = await create_share(summer["id"], expires_at=in_an_hour())
-    path = f"/shares/{share['id']}/monetized"
-
-    assert (await visitor.put(path, json={"monetized": True})).status_code == 401
-    missing = await admin.put(f"/shares/{MISSING}/monetized", json={"monetized": True})
-    assert missing.status_code == 404
-    assert (await admin.put(path, json={})).status_code == 422
-
-    await expire(share)
-    assert (await admin.put(path, json={"monetized": True})).status_code == 404

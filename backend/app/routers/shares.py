@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.security import require_admin
 from app.routers.ids import object_id
-from app.schemas.shares import ShareIn, ShareMonetization, ShareOut
+from app.schemas.shares import ShareIn, ShareOut
 from app.services import announcements, folders, photos, shares
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -64,15 +64,6 @@ async def update_share(share_id: str, body: ShareIn) -> ShareOut:
     if body.ends_announcement:
         await announcements.remove()
     return shares.to_out(updated)
-
-
-@router.put("/shares/{share_id}/monetized")
-async def set_share_monetized(share_id: str, body: ShareMonetization) -> ShareOut:
-    """Make a link show watermarked photos without downloads, or stop it."""
-    share = await shares.set_monetized(object_id(share_id), body.monetized)
-    if not share:
-        raise HTTPException(404)
-    return shares.to_out(share)
 
 
 @router.delete("/shares/{share_id}", status_code=204)

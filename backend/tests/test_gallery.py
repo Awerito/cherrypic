@@ -377,12 +377,12 @@ async def test_monetizing_a_link_changes_what_it_shows_at_once(
     download = f"{source}/photos/{photo_id}/download"
     assert (await visitor.get(download)).status_code == 307
 
-    await admin.put(f"/shares/{share['id']}/monetized", json={"monetized": True})
+    await admin.put(f"/shares/{share['id']}", json={"monetized": True})
 
     assert (await visitor.get(source)).json()["monetized"] is True
     assert (await visitor.get(download)).status_code == 403
 
-    await admin.put(f"/shares/{share['id']}/monetized", json={"monetized": False})
+    await admin.put(f"/shares/{share['id']}", json={"monetized": False})
 
     assert (await visitor.get(source)).json()["monetized"] is False
     assert (await visitor.get(download)).status_code == 307
