@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { uploadPhoto } from '@/api/photos'
-import { UploadsContext, type Upload } from '@/hooks/useUploads'
+import { isRunning, UploadsContext, type Upload } from '@/hooks/useUploads'
 
 /** uploads running at the same time, per folder */
 const PARALLEL = 4
@@ -21,6 +21,16 @@ export function UploadsProvider({ children }: { children: ReactNode }) {
   const [uploads, setUploads] = useState<Record<string, Upload>>({})
   // the batch running for each folder, absent once it has finished
   const runs = useRef<Record<string, Run>>({})
+
+  // closing or reloading the tab mid-upload loses the files not sent yet:
+  // the browser asks for confirmation while any upload is running
+  const anyRunning = Object.values(uploads).some(isRunning)
+  useEffect(() => {
+    if (!anyRunning) return
+    const confirmLeaving = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', confirmLeaving)
+    return () => window.removeEventListener('beforeunload', confirmLeaving)
+  }, [anyRunning])
 
   function change(folderId: string, update: (upload: Upload) => Upload) {
     setUploads((current) => ({

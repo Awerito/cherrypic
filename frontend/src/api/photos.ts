@@ -10,6 +10,25 @@ export const deletePhotos = (folderId: string, photoIds: string[]) =>
     photo_ids: photoIds,
   })
 
+/** times a step of an upload is tried before giving up */
+const ATTEMPTS = 3
+
+/**
+ * Runs a request again when the network or the server fails, waiting a
+ * little longer each time. A 4xx answer is final: asking again gets the same.
+ */
+async function withRetries<T>(request: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request()
+    } catch (error) {
+      const final = error instanceof ApiError && error.status < 500
+      if (final || attempt === ATTEMPTS) throw error
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000))
+    }
+  }
+}
+
 /**
  * Uploads one image into a folder and returns it once processed.
  *
@@ -20,16 +39,20 @@ export async function uploadPhoto(
   folderId: string,
   file: File,
 ): Promise<Photo> {
-  const { id, upload_url } = await post<PhotoUpload>(
-    `/folders/${folderId}/photos`,
-    { filename: file.name, content_type: file.type },
+  const { id, upload_url } = await withRetries(() =>
+    post<PhotoUpload>(`/folders/${folderId}/photos`, {
+      filename: file.name,
+      content_type: file.type,
+    }),
   )
-  const stored = await fetch(upload_url, {
-    method: 'PUT',
-    // must equal the content type the URL was signed for
-    headers: { 'Content-Type': file.type },
-    body: file,
+  await withRetries(async () => {
+    const stored = await fetch(upload_url, {
+      method: 'PUT',
+      // must equal the content type the URL was signed for
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+    if (!stored.ok) throw new ApiError(stored.status)
   })
-  if (!stored.ok) throw new ApiError(stored.status)
-  return post<Photo>(`/photos/${id}/complete`)
+  return withRetries(() => post<Photo>(`/photos/${id}/complete`))
 }
