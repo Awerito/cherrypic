@@ -1,68 +1,30 @@
-import { useEffect, useState } from 'react'
-import { createShare, listShares, revokeShare } from '@/api/shares'
+import { useState } from 'react'
+import { shareUrl } from '@/api/shares'
+import { CopyLinkButton } from '@/components/CopyLinkButton'
+import { LifetimeSelect } from '@/components/LifetimeSelect'
 import { Button } from '@/components/ui/button'
 import type { Share } from '@/types/share'
 
-const HOUR = 60 * 60 * 1000
+interface SharePanelProps {
+  shares: Share[]
+  /** creates a link to the whole folder lasting lifetime ms, forever when null */
+  onCreate: (lifetime: number | null) => void
+  onRevoke: (share: Share) => void
+}
 
-/** lifetimes offered for a new link, in milliseconds */
-const LIFETIMES = [
-  { label: 'Never expires', duration: null },
-  { label: 'Expires in 1 hour', duration: HOUR },
-  { label: 'Expires in 1 day', duration: 24 * HOUR },
-  { label: 'Expires in 7 days', duration: 7 * 24 * HOUR },
-  { label: 'Expires in 30 days', duration: 30 * 24 * HOUR },
-]
-
-const shareUrl = (share: Share) => `${location.origin}/s/${share.token}`
-
-/** Creates, lists and revokes the share links of one folder. */
-export function SharePanel({ folderId }: { folderId: string }) {
-  const [shares, setShares] = useState<Share[]>([])
-  // position in LIFETIMES chosen for the next link
-  const [lifetime, setLifetime] = useState(0)
-  // id of the link whose URL was just copied, to confirm it on its button
-  const [copiedId, setCopiedId] = useState<string | null>(null)
-
-  useEffect(() => {
-    listShares(folderId).then(setShares)
-  }, [folderId])
-
-  async function handleCreate() {
-    const { duration } = LIFETIMES[lifetime]
-    const expiresAt = duration === null ? null : new Date(Date.now() + duration)
-    const share = await createShare(folderId, expiresAt)
-    setShares((current) => [share, ...current])
-  }
-
-  async function handleCopy(share: Share) {
-    await navigator.clipboard.writeText(shareUrl(share))
-    setCopiedId(share.id)
-  }
-
-  async function handleRevoke(share: Share) {
-    await revokeShare(share.id)
-    setShares((current) => current.filter((other) => other.id !== share.id))
-  }
+/** Lists the share links of a folder and creates links to the whole folder. */
+export function SharePanel({ shares, onCreate, onRevoke }: SharePanelProps) {
+  const [lifetime, setLifetime] = useState<number | null>(null)
 
   return (
     <section className="flex flex-col gap-4 rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow">
       <h2 className="text-xl">Share links</h2>
 
       <div className="flex flex-wrap gap-3">
-        <select
-          aria-label="Link lifetime"
-          value={lifetime}
-          onChange={(event) => setLifetime(Number(event.target.value))}
-          className="rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-base"
-        >
-          {LIFETIMES.map(({ label }, index) => (
-            <option key={label} value={index}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <Button onClick={handleCreate}>Create link</Button>
+        <LifetimeSelect value={lifetime} onChange={setLifetime} />
+        <Button onClick={() => onCreate(lifetime)}>
+          Create link to the whole folder
+        </Button>
       </div>
 
       {shares.length === 0 ? (
@@ -84,15 +46,17 @@ export function SharePanel({ folderId }: { folderId: string }) {
                   {shareUrl(share)}
                 </a>
                 <span className="text-sm">
+                  {share.photo_count === null
+                    ? 'Whole folder'
+                    : `${share.photo_count} selected photos`}
+                  {' · '}
                   {share.expires_at
-                    ? `Expires ${new Date(share.expires_at).toLocaleString()}`
-                    : 'Never expires'}
+                    ? `expires ${new Date(share.expires_at).toLocaleString()}`
+                    : 'never expires'}
                 </span>
               </div>
-              <Button variant="neutral" onClick={() => handleCopy(share)}>
-                {copiedId === share.id ? 'Copied' : 'Copy link'}
-              </Button>
-              <Button variant="neutral" onClick={() => handleRevoke(share)}>
+              <CopyLinkButton url={shareUrl(share)} />
+              <Button variant="neutral" onClick={() => onRevoke(share)}>
                 Revoke
               </Button>
             </li>

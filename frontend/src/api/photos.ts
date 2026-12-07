@@ -1,6 +1,10 @@
 import type { Photo, PhotoUpload } from '@/types/photo'
 import { ApiError, post } from './client'
 
+/** Deletes the given photos of a folder for good. */
+export const deletePhotos = (folderId: string, photoIds: string[]) =>
+  post(`/folders/${folderId}/photos/delete`, { photo_ids: photoIds })
+
 /**
  * Uploads one image into a folder and returns it once processed.
  *
