@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 
-from app.core import clock
+from app.core import clock, versions
 from app.core.database import db
 from app.schemas.shares import ShareOut
 from app.services import storage
@@ -40,6 +40,7 @@ async def create(
 ) -> dict:
     """Create a link to a folder, or to only some of its photos, until it expires."""
     share = {
+        "schema_version": versions.SHARES,
         "folder_id": folder_id,
         # 128 random bits: the token is the only secret protecting the photos
         "token": secrets.token_urlsafe(16),

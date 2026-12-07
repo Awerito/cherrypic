@@ -3,7 +3,7 @@ import asyncio
 from bson import ObjectId
 from pymongo import ReturnDocument
 
-from app.core import clock
+from app.core import clock, versions
 from app.core.database import db
 from app.schemas.folders import CoverPhoto, FolderOut
 from app.services import photos, shares, storage
@@ -28,8 +28,7 @@ async def to_out(folder: dict) -> FolderOut:
     return FolderOut(
         id=str(folder["_id"]),
         name=folder["name"],
-        # folders stored before this field existed do not carry it
-        on_home=folder.get("on_home", False),
+        on_home=folder["on_home"],
         created_at=folder["created_at"],
         photo_count=photo_count,
         cover=[
@@ -59,6 +58,7 @@ async def _free_name(name: str) -> str:
 async def create(name: str) -> dict:
     """Create a folder, numbering its name when another folder has it."""
     folder = {
+        "schema_version": versions.FOLDERS,
         "name": await _free_name(name),
         "on_home": False,
         "created_at": clock.now(),

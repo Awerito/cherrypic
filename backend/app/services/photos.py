@@ -5,7 +5,7 @@ from tempfile import TemporaryFile
 from botocore.exceptions import ClientError
 from bson import ObjectId
 
-from app.core import clock
+from app.core import clock, versions
 from app.core.database import db
 from app.schemas.photos import PhotoOut, PhotoUpload
 from app.services import resizer, shares, storage
@@ -41,6 +41,7 @@ async def register(
 ) -> PhotoUpload:
     """Record a photo and presign the upload of its file."""
     photo = {
+        "schema_version": versions.PHOTOS,
         "folder_id": folder_id,
         "filename": filename,
         "content_type": content_type,

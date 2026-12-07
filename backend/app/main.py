@@ -7,7 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.core import config, database
 from app.routers import auth, folders, gallery, photos, shares
 from app.services import folders as folders_service
-from app.services import storage
+from app.services import storage, upgrades
 
 
 async def sweep_hourly():
@@ -20,6 +20,9 @@ async def sweep_hourly():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await database.ensure_indexes()
+    # before serving anything: the application reads only the current shape
+    # of each document. If an upgrade fails, the backend does not start
+    await upgrades.run()
     await asyncio.to_thread(storage.allow_browser_access)
     sweeper = asyncio.create_task(sweep_hourly())
     yield
