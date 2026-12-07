@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useOutletContext, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
-import { deleteFolder, getFolder, setFolderHome } from '@/api/folders'
+import {
+  deleteFolder,
+  getFolder,
+  renameFolder,
+  setFolderHome,
+} from '@/api/folders'
 import { deletePhotos } from '@/api/photos'
-import type { SetHeaderTitle } from '@/components/AdminLayout'
+import type { HeaderSlot } from '@/components/AdminLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { FolderName } from '@/components/FolderName'
 import { FolderPanel } from '@/components/FolderPanel'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
@@ -42,7 +49,7 @@ export function Folder() {
   const { uploads, start } = useUploads()
   const shares = useShares(folderId)
   const navigate = useNavigate()
-  const setHeaderTitle = useOutletContext<SetHeaderTitle>()
+  const headerSlot = useOutletContext<HeaderSlot>()
 
   // upload into this folder, possibly started from the folder list
   const upload = uploads[folderId]
@@ -60,13 +67,6 @@ export function Folder() {
         setNotFound(true)
       })
   }, [folderId])
-
-  // the folder name lives in the page header, after "cherrypic /"
-  const folderName = folder?.name ?? null
-  useEffect(() => {
-    setHeaderTitle(folderName)
-    return () => setHeaderTitle(null)
-  }, [setHeaderTitle, folderName])
 
   // add each photo to the grid as soon as its upload finishes
   useEffect(() => {
@@ -105,6 +105,11 @@ export function Folder() {
   const handleHome = async (onHome: boolean) => {
     const updated = await setFolderHome(folder.id, onHome)
     setFolder((current) => current && { ...current, on_home: updated.on_home })
+  }
+
+  const handleRename = async (name: string) => {
+    const updated = await renameFolder(folder.id, name)
+    setFolder((current) => current && { ...current, name: updated.name })
   }
 
   const handleDeleteFolder = async () => {
@@ -160,6 +165,16 @@ export function Folder() {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      {/* the folder name lives in the page header, after "cherrypic /" */}
+      {headerSlot &&
+        createPortal(
+          <>
+            <span aria-hidden="true">/</span>
+            <FolderName name={folder.name} onRename={handleRename} />
+          </>,
+          headerSlot,
+        )}
+
       <div>
         {folder.photos.length === 0 ? (
           <p>Photos show up here as they finish uploading</p>

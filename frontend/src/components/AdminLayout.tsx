@@ -7,16 +7,16 @@ import { clearPhotoCache } from '@/lib/photoCache'
 
 /**
  * What the admin pages receive from their frame through useOutletContext:
- * a setter for the name shown after "cherrypic /" in the header.
+ * the spot of the header right after "cherrypic", to render into with a
+ * portal. Null until the header is on screen.
  */
-export type SetHeaderTitle = (title: string | null) => void
+export type HeaderSlot = HTMLElement | null
 
 /** Frame of every admin page: renders it only for a logged-in admin. */
 export function AdminLayout() {
   // null while the session check is still in flight
   const [allowed, setAllowed] = useState<boolean | null>(null)
-  // name of what the current page shows, set by the page itself
-  const [title, setTitle] = useState<string | null>(null)
+  const [headerSlot, setHeaderSlot] = useState<HeaderSlot>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -38,12 +38,10 @@ export function AdminLayout() {
       <header className="flex items-center justify-between gap-4 border-b-2 border-border bg-secondary-background px-6 py-4">
         <p className="flex min-w-0 items-baseline gap-2 text-2xl font-heading">
           <Link to="/admin">cherrypic</Link>
-          {title && (
-            <>
-              <span aria-hidden="true">/</span>
-              <span className="truncate">{title}</span>
-            </>
-          )}
+          <span
+            ref={setHeaderSlot}
+            className="flex min-w-0 items-baseline gap-2"
+          />
         </p>
         <Button variant="neutral" onClick={handleLogout}>
           Log out
@@ -52,7 +50,7 @@ export function AdminLayout() {
       <main className="mx-auto max-w-6xl p-6">
         {/* above the pages, so uploads go on while moving between them */}
         <UploadsProvider>
-          <Outlet context={setTitle satisfies SetHeaderTitle} />
+          <Outlet context={headerSlot satisfies HeaderSlot} />
         </UploadsProvider>
       </main>
     </div>
