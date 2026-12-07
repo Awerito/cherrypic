@@ -3,7 +3,7 @@ from pymongo import AsyncMongoClient
 from app.core import config
 
 # tz_aware: datetimes read back from Mongo carry their UTC offset
-db = AsyncMongoClient(config.MONGO_URL, tz_aware=True)["cherrypic"]
+db = AsyncMongoClient(config.MONGO_URL, tz_aware=True)[config.MONGO_DB]
 
 
 async def ensure_indexes():

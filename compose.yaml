@@ -54,6 +54,31 @@ services:
       # live source, so edits on the host reach the dev server
       - ./backend:/app
 
+  # backend test suite, against the mongo and garage above but in a database
+  # and a bucket of its own. Not started by "up": docker compose run --rm tests
+  tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      # fixed values: nothing here guards real data
+      ADMIN_PASSWORD: test-password
+      SESSION_SECRET: test-session-secret
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cherrypic_test
+      S3_ENDPOINT: http://garage:3900
+      S3_PUBLIC_ENDPOINT: http://localhost:3900
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}-test
+      APP_ORIGIN: http://localhost:5173
+    depends_on:
+      - mongo
+      - garage
+    volumes:
+      - ./backend:/app
+
   frontend:
     build:
       context: ./frontend

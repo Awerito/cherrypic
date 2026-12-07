@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.14-slim AS base
 
 # the dev compose mounts the source tree: keep bytecode out of it
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -7,6 +7,20 @@ WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+
+
+# runs the test suite. The compose file mounts the source tree over /app
+FROM base AS test
+
+COPY requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt
+
+CMD ["pytest"]
+
+
+# the image that gets deployed. It is the last stage, so a build that names
+# no target produces it
+FROM base
 
 COPY . .
 

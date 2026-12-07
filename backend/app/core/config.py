@@ -3,6 +3,8 @@ import os
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 SESSION_SECRET = os.environ["SESSION_SECRET"]
 MONGO_URL = os.environ["MONGO_URL"]
+# database inside that server. The test suite points it at one of its own
+MONGO_DB = os.environ.get("MONGO_DB", "cherrypic")
 
 # storage address as seen from the backend
 S3_ENDPOINT = os.environ["S3_ENDPOINT"]
