@@ -31,6 +31,11 @@ export function Lightbox({ photos, index, onIndex, actions }: LightboxProps) {
       }}
       onClose={() => onIndex(null)}
       onKeyDown={handleKeyDown}
+      // a click that lands on the dialog itself, not on the photo or the
+      // controls, hit the backdrop or the gap around the content
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onIndex(null)
+      }}
       className="m-auto flex max-h-screen max-w-screen flex-col gap-3 bg-transparent p-4 backdrop:bg-overlay"
     >
       <img
