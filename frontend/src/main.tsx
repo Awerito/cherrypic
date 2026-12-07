@@ -4,7 +4,8 @@ import './index.css'
 import App from './App.tsx'
 import { startPhotoCache } from '@/lib/photoCache'
 
-startPhotoCache()
+// before the first render, so photos due for deletion are never shown
+await startPhotoCache()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
