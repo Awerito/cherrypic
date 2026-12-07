@@ -5,6 +5,7 @@ import { getFolder } from '@/api/folders'
 import { Dropzone } from '@/components/Dropzone'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
+import { SharePanel } from '@/components/SharePanel'
 import { UploadStatus } from '@/components/UploadStatus'
 import { useUpload } from '@/hooks/useUpload'
 import type { FolderDetail } from '@/types/folder'
@@ -45,6 +46,8 @@ export function Folder() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl">{folder.name}</h1>
+
+      <SharePanel folderId={folder.id} />
 
       <Dropzone
         disabled={uploading}
