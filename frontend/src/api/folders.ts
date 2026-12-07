@@ -1,11 +1,14 @@
 import type { Folder, FolderDetail } from '@/types/folder'
-import { get, post, put } from './client'
+import { del, get, post, put } from './client'
 
 export const listFolders = () => get<Folder[]>('/folders')
 
 export const createFolder = (name: string) => post<Folder>('/folders', { name })
 
 export const getFolder = (id: string) => get<FolderDetail>(`/folders/${id}`)
+
+/** Deletes the folder together with its photos and its share links. */
+export const deleteFolder = (id: string) => del(`/folders/${id}`)
 
 /**
  * Shows the folder on the public home page, or stops showing it.

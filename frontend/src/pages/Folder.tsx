@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
-import { getFolder, setFolderHome } from '@/api/folders'
+import { deleteFolder, getFolder, setFolderHome } from '@/api/folders'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dropzone } from '@/components/Dropzone'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
 import { SharePanel } from '@/components/SharePanel'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { UploadStatus } from '@/components/UploadStatus'
 import { useUpload } from '@/hooks/useUpload'
@@ -23,7 +25,9 @@ export function Folder() {
   const [notFound, setNotFound] = useState(false)
   // position of the photo open in the lightbox, null while it is closed
   const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const { upload, progress, uploading } = useUpload()
+  const navigate = useNavigate()
 
   useEffect(() => {
     getFolder(folderId)
@@ -49,9 +53,31 @@ export function Folder() {
     setFolder((current) => current && { ...current, on_home: updated.on_home })
   }
 
+  const handleDelete = async () => {
+    await deleteFolder(folder.id)
+    navigate('/admin')
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl">{folder.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl">{folder.name}</h1>
+        <Button variant="neutral" onClick={() => setConfirmingDelete(true)}>
+          Delete folder
+        </Button>
+      </div>
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          title={`Delete "${folder.name}"?`}
+          confirmLabel="Delete folder"
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmingDelete(false)}
+        >
+          Its {folder.photos.length} photos and every share link to it are
+          deleted for good. This cannot be undone.
+        </ConfirmDialog>
+      )}
 
       <label className="flex w-fit cursor-pointer items-center gap-3 font-heading">
         <Checkbox
