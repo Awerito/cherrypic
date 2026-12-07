@@ -12,7 +12,7 @@ from app.services import storage
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await database.ensure_indexes()
-    await asyncio.to_thread(storage.allow_browser_uploads)
+    await asyncio.to_thread(storage.allow_browser_access)
     yield
 
 

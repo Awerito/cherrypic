@@ -39,15 +39,18 @@ def preview_key(photo_id) -> str:
     return f"photos/{photo_id}/preview.webp"
 
 
-def allow_browser_uploads():
-    """Let pages served from APP_ORIGIN upload straight into the bucket."""
+def allow_browser_access():
+    """
+    Let pages served from APP_ORIGIN upload straight into the bucket and read
+    what they fetch from it. Reading still takes a presigned URL.
+    """
     s3.put_bucket_cors(
         Bucket=config.S3_BUCKET,
         CORSConfiguration={
             "CORSRules": [
                 {
                     "AllowedOrigins": [config.APP_ORIGIN],
-                    "AllowedMethods": ["PUT"],
+                    "AllowedMethods": ["PUT", "GET"],
                     "AllowedHeaders": ["*"],
                 }
             ]
