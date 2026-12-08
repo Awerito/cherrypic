@@ -19,6 +19,21 @@ export function sharesOneRow(ratios: number[]): boolean {
 }
 
 /**
+ * Tells how many of the photos of a cover in two rows go in the first one,
+ * given their aspect ratios: the split that leaves the two rows closest in
+ * width, so neither is stretched and cut to fill its line.
+ */
+export function firstRowCount(ratios: number[]): number {
+  const total = ratios.reduce((sum, ratio) => sum + ratio, 0)
+  // how much wider the first row is than the second, for each split
+  const gaps = ratios.slice(1).map((_, at) => {
+    const first = ratios.slice(0, at + 1).reduce((sum, ratio) => sum + ratio, 0)
+    return Math.abs(2 * first - total)
+  })
+  return gaps.indexOf(Math.min(...gaps)) + 1
+}
+
+/**
  * Picks the place a photo coming into a cover goes to: one of the places
  * whose shape is closest to its own, so it is cut as little as can be.
  * placeRatios are the aspect ratios of the places, and pick chooses among

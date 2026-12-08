@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeFor, sharesOneRow } from './mosaic'
+import { firstRowCount, placeFor, sharesOneRow } from './mosaic'
 
 const LANDSCAPE = 3 / 2
 const PORTRAIT = 2 / 3
@@ -26,6 +26,21 @@ describe('the rows of a cover', () => {
     expect(sharesOneRow([PORTRAIT, PORTRAIT, PORTRAIT, LANDSCAPE])).toBe(true)
     // two of each do not: the second row is needed
     expect(sharesOneRow([PORTRAIT, PORTRAIT, LANDSCAPE, LANDSCAPE])).toBe(false)
+  })
+})
+
+describe('the first of two rows of a cover', () => {
+  it('takes half of four photos of one shape', () => {
+    expect(firstRowCount([LANDSCAPE, LANDSCAPE, LANDSCAPE, LANDSCAPE])).toBe(2)
+  })
+
+  it('never leaves the last photo alone to fill the second row', () => {
+    // three would fit in the first row, which would stretch the fourth
+    expect(firstRowCount([4 / 3, 4 / 3, 0.88, 3 / 2])).toBe(2)
+  })
+
+  it('takes the photos that best match the width of the rest', () => {
+    expect(firstRowCount([PORTRAIT, PORTRAIT, LANDSCAPE, LANDSCAPE])).toBe(3)
   })
 })
 

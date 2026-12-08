@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PLACES, placeFor, sharesOneRow } from '@/lib/mosaic'
+import { firstRowCount, PLACES, placeFor, sharesOneRow } from '@/lib/mosaic'
 import { cn } from '@/lib/utils'
 import type { GalleryPhoto } from '@/types/photo'
 
@@ -78,7 +78,13 @@ export function CoverMosaic({ photos, large = false }: CoverMosaicProps) {
     return () => clearTimeout(timer)
   }, [])
 
-  const oneRow = sharesOneRow(places.map(({ ratio }) => ratio))
+  const ratios = places.map(({ ratio }) => ratio)
+  // positions of the places in each row: all of them, or split in two
+  const indexes = places.map((_, index) => index)
+  const split = sharesOneRow(ratios) ? places.length : firstRowCount(ratios)
+  const rows = [indexes.slice(0, split), indexes.slice(split)].filter(
+    (row) => row.length > 0,
+  )
   const source = (photo: GalleryPhoto) =>
     large ? photo.preview_url : photo.thumb_url
 
@@ -86,51 +92,50 @@ export function CoverMosaic({ photos, large = false }: CoverMosaicProps) {
     // sizes inside are in cqw, hundredths of the width of this box: two rows
     // of 28.4 with a 2px gap, the proportions of the folder card of the admin
     <div className="@container">
-      <ul
-        className={cn(
-          'flex h-[calc(56.8cqw+2px)] gap-0.5 overflow-hidden bg-border',
-          oneRow ? 'flex-nowrap' : 'flex-wrap',
-        )}
-      >
-        {places.map((place, index) => (
-          <li
-            // a place is one spot of the cover, whatever photo it holds
-            key={index}
-            className={cn(
-              'relative grow',
-              // in a single row the photos give up width to fit together
-              oneRow ? 'h-full min-w-0' : 'h-[28.4cqw]',
-            )}
-            style={{ aspectRatio: place.ratio }}
-          >
-            {place.leaving && (
-              <img
-                key={place.leaving.id}
-                src={source(place.leaving)}
-                alt=""
-                className="absolute inset-0 size-full object-cover"
-              />
-            )}
-            <img
-              key={place.photo.id}
-              src={source(place.photo)}
-              alt={place.photo.filename}
-              className={cn(
-                'absolute inset-0 size-full object-cover',
-                place.leaving && 'animate-cover-in',
-              )}
-              // once it has faded in, the photo under it is gone
-              onAnimationEnd={() =>
-                show(
-                  shown.current.map((other, at) =>
-                    at === index ? { ...other, leaving: null } : other,
-                  ),
-                )
-              }
-            />
-          </li>
+      <div className="flex h-[calc(56.8cqw+2px)] flex-col gap-0.5 overflow-hidden bg-border">
+        {rows.map((row) => (
+          <ul key={row[0]} className="flex min-h-0 grow gap-0.5">
+            {row.map((index) => {
+              const place = places[index]
+              return (
+                <li
+                  // a place is one spot of the cover, whatever photo it holds
+                  key={index}
+                  // the photos of a row give up or take width to fill it together
+                  className="relative h-full min-w-0 grow"
+                  style={{ aspectRatio: place.ratio }}
+                >
+                  {place.leaving && (
+                    <img
+                      key={place.leaving.id}
+                      src={source(place.leaving)}
+                      alt=""
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                  )}
+                  <img
+                    key={place.photo.id}
+                    src={source(place.photo)}
+                    alt={place.photo.filename}
+                    className={cn(
+                      'absolute inset-0 size-full object-cover',
+                      place.leaving && 'animate-cover-in',
+                    )}
+                    // once it has faded in, the photo under it is gone
+                    onAnimationEnd={() =>
+                      show(
+                        shown.current.map((other, at) =>
+                          at === index ? { ...other, leaving: null } : other,
+                        ),
+                      )
+                    }
+                  />
+                </li>
+              )
+            })}
+          </ul>
         ))}
-      </ul>
+      </div>
     </div>
   )
 }
