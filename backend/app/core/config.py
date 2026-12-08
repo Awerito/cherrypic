@@ -22,3 +22,8 @@ APP_ORIGIN = os.environ["APP_ORIGIN"]
 FLOW_API_URL = os.environ["FLOW_API_URL"]
 FLOW_API_KEY = os.environ["FLOW_API_KEY"]
 FLOW_SECRET_KEY = os.environ["FLOW_SECRET_KEY"]
+
+# the Gmail account emails are sent from, and an app password of it:
+# https://myaccount.google.com/apppasswords
+GMAIL_SENDER = os.environ["GMAIL_SENDER_URL"]
+GMAIL_APP_PASSWORD = os.environ["GMAIL_APLICATION_PASSWORD"]

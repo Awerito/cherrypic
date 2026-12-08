@@ -16,7 +16,7 @@ from PIL import Image
 
 from app.core import config, database
 from app.main import app
-from app.services import orders, storage
+from app.services import mail, orders, storage
 from tests.reset import reset_stores
 
 # every test starts by emptying the database and the bucket: refuse to run
@@ -31,15 +31,27 @@ async def indexes():
     await database.ensure_indexes()
 
 
+@pytest.fixture
+def sent(monkeypatch):
+    """Stands in for Gmail: keeps the emails sent, as (to, subject, body)."""
+    emails = []
+    monkeypatch.setattr(mail, "send", lambda *email: emails.append(email))
+    return emails
+
+
 @pytest.fixture(autouse=True)
-async def empty_stores(indexes):
+async def empty_stores(indexes, sent):
     """Empty the database and the bucket before each test.
 
     Before and not after, so what a failed test left behind can be looked at.
-    The ZIPs an earlier test left being made are let finish first: they would
-    write into the stores of this one.
+    The ZIPs an earlier test left being made, and the emails they send, are
+    let finish first: they would write into the stores of this one. Gmail is
+    stood in for already, so nothing is sent from the suite.
     """
-    await asyncio.gather(*orders.making, return_exceptions=True)
+    while orders.making:
+        await asyncio.gather(*orders.making, return_exceptions=True)
+    # what those sent was the earlier test's
+    sent.clear()
     await reset_stores()
 
 

@@ -9,7 +9,7 @@ from pymongo.errors import DuplicateKeyError
 from app.core import clock, config, versions
 from app.core.database import db
 from app.schemas.orders import OrderOut
-from app.services import flow, photos, pricing, prices, storage, zipper
+from app.services import flow, mail, photos, pricing, prices, storage, zipper
 
 # what an order becomes for each status Flow tells of its payment
 STATUSES = {
@@ -135,10 +135,12 @@ async def make_zip(order: dict):
 
 
 async def keep(order: dict):
-    """Set the ZIP of a paid order apart for good, once it is made.
+    """Set the ZIP of a paid order apart for good, once it is made, and tell
+    the buyer their photos are ready.
 
     It waits for both, the payment and the ZIP, whichever comes last. Copying
-    twice, as when both come at once, leaves the same ZIP.
+    twice, as when both come at once, leaves the same ZIP; the buyer is told
+    once, by whichever marks the order kept.
     """
     if order["status"] != "paid" or not order["zip_ready"] or order["kept"]:
         return
@@ -147,7 +149,30 @@ async def keep(order: dict):
         storage.pending_zip_key(order["token"]),
         storage.bought_zip_key(order["token"]),
     )
-    await db.orders.update_one({"_id": order["_id"]}, {"$set": {"kept": True}})
+    marked = await db.orders.update_one({"_id": order["_id"]}, {"$set": {"kept": True}})
+    # Mongo counts a document modified only by the update that changed it:
+    # of two at once, one finds kept already true
+    if marked.modified_count:
+        # apart from what kept the order: an email that fails to go does not
+        # fail the payment. asyncio logs its error
+        _start(asyncio.to_thread(mail.send, *ready_email(order)))
+
+
+def ready_email(order: dict) -> tuple[str, str, str]:
+    """To whom, subject and body of the email that hands a buyer their photos."""
+    photos = len(order["photo_ids"])
+    # written as in Chile: $1.800
+    amount = f"{order['amount']:,}".replace(",", ".")
+    return (
+        order["email"],
+        f"Your photos of {order['title']} are ready",
+        f"Thank you for your purchase: {photos} photos of {order['title']}, "
+        f"${amount} CLP.\n\n"
+        "Download them here, whenever you want:\n"
+        f"{config.APP_ORIGIN}/orders/{order['token']}\n\n"
+        "Keep this email: that page is your link to them, for good.\n\n"
+        "cherrypic\n",
+    )
 
 
 async def settle(order: dict) -> dict:

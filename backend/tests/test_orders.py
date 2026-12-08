@@ -268,8 +268,10 @@ async def test_an_order_never_made_shows_nothing(visitor):
 
 
 async def zips_made():
-    """Wait for the ZIPs being made in the background."""
-    await asyncio.gather(*orders.making)
+    """Wait for the ZIPs being made in the background, and the emails that
+    go once they are kept."""
+    while orders.making:
+        await asyncio.gather(*orders.making)
 
 
 def zip_names(key: str) -> list[str]:
@@ -369,3 +371,46 @@ async def test_a_restart_finishes_the_zip_of_a_paid_purchase(visitor, event, fak
 
     assert storage.bought_zip_key(token) in stored_keys()
     assert (await visitor.get(f"/orders/{token}")).json()["download_url"]
+
+
+async def test_the_buyer_is_emailed_the_page_of_their_purchase_once_it_downloads(
+    visitor, event, fake_flow, sent
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    # paid before its ZIP is made: the email waits for it
+    fake_flow.settle(token, flow.PAID)
+    await visitor.get(f"/orders/{token}/return")
+    assert sent == []
+
+    await zips_made()
+
+    [(to, subject, body)] = sent
+    assert to == BUYER
+    assert subject == "Your photos of Event are ready"
+    assert "4 photos of Event, $400 CLP" in body
+    assert f"{config.APP_ORIGIN}/orders/{token}\n" in body
+
+
+async def test_an_unpaid_purchase_emails_nothing(visitor, event, fake_flow, sent):
+    await order(visitor, event, event["sold"][:4])
+
+    await zips_made()
+
+    assert sent == []
+
+
+async def test_the_buyer_is_emailed_once_however_often_flow_tells_the_payment(
+    visitor, event, fake_flow, sent
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    await zips_made()
+    fake_flow.settle(token, flow.PAID)
+
+    await asyncio.gather(
+        visitor.get(f"/orders/{token}/return"),
+        visitor.post("/flow/confirmation", data={"token": f"flow-{token}"}),
+        visitor.post("/flow/confirmation", data={"token": f"flow-{token}"}),
+    )
+    await zips_made()
+
+    assert len(sent) == 1
