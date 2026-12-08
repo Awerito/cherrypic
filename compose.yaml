@@ -1,4 +1,17 @@
 # Local development stack
+
+# what the apps of the end-to-end suite share. Fixed values: nothing here
+# guards real data
+x-e2e-environment: &e2e-environment
+  ADMIN_PASSWORD: e2e-password
+  SESSION_SECRET: e2e-session-secret
+  MONGO_URL: mongodb://mongo:27017
+  S3_ENDPOINT: http://garage:3900
+  # the browser of the suite runs on the host network, as a person's would
+  S3_PUBLIC_ENDPOINT: http://localhost:3900
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+
 services:
   mongo:
     image: mongo:8
@@ -79,29 +92,24 @@ services:
     volumes:
       - ./backend:/app
 
-  # ---- end-to-end suite: a real browser against the images that get deployed,
-  # on a database and a bucket of their own. None of this is started by "up".
+  # ---- end-to-end suite: a real browser against the images that get deployed.
+  # Four apps apart, one per Playwright worker, each with a database and a
+  # bucket of its own: app N answers on port 5173+N. None of this is started
+  # by "up".
   #   run it:            docker compose run --rm e2e
-  #   stop what it left: docker compose --profile test stop backend-e2e frontend-e2e
+  #   stop what it left: docker compose stop $(docker compose --profile test config --services | grep -- '-e2e-')
 
-  # empties the e2e database and bucket: every run starts from nothing
-  e2e-stores:
+  # empties the database and bucket of app 1: every run starts from nothing
+  e2e-stores-1: &e2e-stores
     profiles: [test]
     build:
       context: ./backend
       target: test
     command: ["python", "-m", "tests.e2e_stores"]
-    environment: &e2e-environment # fixed values: nothing here guards real data
-      ADMIN_PASSWORD: e2e-password
-      SESSION_SECRET: e2e-session-secret
-      MONGO_URL: mongodb://mongo:27017
-      MONGO_DB: cherrypic_e2e
-      S3_ENDPOINT: http://garage:3900
-      # the browser of the suite runs on the host network, as a person's would
-      S3_PUBLIC_ENDPOINT: http://localhost:3900
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
-      S3_SECRET_KEY: ${S3_SECRET_KEY}
-      S3_BUCKET: ${S3_BUCKET}-e2e
+    environment: &e2e-1
+      <<: *e2e-environment
+      MONGO_DB: cherrypic_1_e2e
+      S3_BUCKET: ${S3_BUCKET}-1-e2e
       APP_ORIGIN: http://localhost:5174
     depends_on:
       - mongo
@@ -109,13 +117,13 @@ services:
     volumes:
       - ./backend:/app
 
-  # the deployable backend image, as UAT runs it
-  backend-e2e:
+  # the deployable backend image of app 1, as UAT runs it
+  backend-e2e-1: &backend-e2e
     profiles: [test]
     build: ./backend
-    environment: *e2e-environment
+    environment: *e2e-1
     depends_on:
-      e2e-stores:
+      e2e-stores-1:
         # the bucket must exist before the backend sets its CORS rules on it
         condition: service_completed_successfully
     healthcheck:
@@ -130,20 +138,89 @@ services:
       interval: 1s
       retries: 30
 
-  # the deployable frontend image, nginx in front of the backend above
-  frontend-e2e:
+  # the deployable frontend image of app 1, nginx in front of its backend
+  frontend-e2e-1: &frontend-e2e
     profiles: [test]
     build: ./frontend
     environment:
-      BACKEND_ADDRESS: backend-e2e:8000
+      BACKEND_ADDRESS: backend-e2e-1:8000
     depends_on:
-      backend-e2e:
+      backend-e2e-1:
         condition: service_healthy
     ports:
       - 127.0.0.1:5174:80
 
+  e2e-stores-2:
+    <<: *e2e-stores
+    environment: &e2e-2
+      <<: *e2e-environment
+      MONGO_DB: cherrypic_2_e2e
+      S3_BUCKET: ${S3_BUCKET}-2-e2e
+      APP_ORIGIN: http://localhost:5175
+  backend-e2e-2:
+    <<: *backend-e2e
+    environment: *e2e-2
+    depends_on:
+      e2e-stores-2:
+        condition: service_completed_successfully
+  frontend-e2e-2:
+    <<: *frontend-e2e
+    environment:
+      BACKEND_ADDRESS: backend-e2e-2:8000
+    depends_on:
+      backend-e2e-2:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:5175:80
+
+  e2e-stores-3:
+    <<: *e2e-stores
+    environment: &e2e-3
+      <<: *e2e-environment
+      MONGO_DB: cherrypic_3_e2e
+      S3_BUCKET: ${S3_BUCKET}-3-e2e
+      APP_ORIGIN: http://localhost:5176
+  backend-e2e-3:
+    <<: *backend-e2e
+    environment: *e2e-3
+    depends_on:
+      e2e-stores-3:
+        condition: service_completed_successfully
+  frontend-e2e-3:
+    <<: *frontend-e2e
+    environment:
+      BACKEND_ADDRESS: backend-e2e-3:8000
+    depends_on:
+      backend-e2e-3:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:5176:80
+
+  e2e-stores-4:
+    <<: *e2e-stores
+    environment: &e2e-4
+      <<: *e2e-environment
+      MONGO_DB: cherrypic_4_e2e
+      S3_BUCKET: ${S3_BUCKET}-4-e2e
+      APP_ORIGIN: http://localhost:5177
+  backend-e2e-4:
+    <<: *backend-e2e
+    environment: *e2e-4
+    depends_on:
+      e2e-stores-4:
+        condition: service_completed_successfully
+  frontend-e2e-4:
+    <<: *frontend-e2e
+    environment:
+      BACKEND_ADDRESS: backend-e2e-4:8000
+    depends_on:
+      backend-e2e-4:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:5177:80
+
   # Playwright and its browsers. On the host network, so "localhost" reaches
-  # the frontend and the storage as it does from a person's browser, and the
+  # the frontends and the storage as it does from a person's browser, and the
   # browser treats the site as secure, which the session cookie needs
   e2e:
     profiles: [test]
@@ -155,7 +232,10 @@ services:
     environment:
       ADMIN_PASSWORD: e2e-password
     depends_on:
-      - frontend-e2e
+      - frontend-e2e-1
+      - frontend-e2e-2
+      - frontend-e2e-3
+      - frontend-e2e-4
     volumes:
       - ./e2e:/e2e
 

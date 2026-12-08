@@ -35,6 +35,11 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  // the app of compose.yaml this worker has to itself: app N on port 5173+N
+  baseURL: async ({}, use, testInfo) => {
+    await use(`http://localhost:${5174 + testInfo.parallelIndex}`)
+  },
+
   emptyApp: [
     async ({ request }, use) => {
       await request.post('/api/login', { data: { password: PASSWORD } })
