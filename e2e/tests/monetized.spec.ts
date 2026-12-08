@@ -94,6 +94,18 @@ test('a monetized link gives its cover away as free samples', async ({
   // largest original among the photos that are not free
   await expect(visitor.getByText('What you see here')).toBeVisible()
   await expect(visitor.getByText(/up to 300 × 300 px/)).toBeVisible()
+  // both sides show the sample: watermarked, and as it is
+  const sample = summer.photoIds['b.jpg']
+  await expect(
+    visitor.locator('figure', { hasText: 'What you see here' }).locator('img'),
+  ).toHaveAttribute('src', new RegExp(`${sample}/protected-thumb\\.webp`))
+  await expect(
+    visitor.locator('figure', { hasText: 'What you get' }).locator('img'),
+  ).toHaveAttribute('src', new RegExp(`${sample}/thumb\\.webp`))
+  // every sample downloads at once from the top of the page
+  const samples = visitor.waitForEvent('download')
+  await visitor.getByRole('button', { name: 'Download the 1 sample' }).click()
+  expect((await samples).suggestedFilename()).toBe('b.jpg')
   // the sample apart, as the photo is, and the rest watermarked
   await expect(
     visitor.getByRole('heading', { name: 'Free samples · 1' }),

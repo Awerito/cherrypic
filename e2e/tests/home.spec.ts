@@ -29,11 +29,10 @@ test('the home page is bare until something is put on it', async ({
 
   await visitor.goto('/')
 
-  await expect(
-    visitor.getByRole('heading', { name: 'cherrypic' }),
-  ).toBeVisible()
+  await expect(visitor.getByRole('link', { name: 'cherrypic' })).toBeVisible()
   await expect(visitor.getByRole('img')).toHaveCount(0)
-  await expect(visitor.getByRole('link')).toHaveCount(0)
+  // the bar on top is all there is to follow
+  await expect(visitor.getByRole('link')).toHaveCount(1)
 })
 
 test('a link put on the home page is an album anyone opens from there', async ({

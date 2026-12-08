@@ -119,6 +119,43 @@ test('a visitor downloads a single photo as the photo itself', async ({
   expect((await saved).suggestedFilename()).toBe('b.jpg')
 })
 
+test('a visitor downloads every photo of a link at once', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  await visitor.goto(await shareLink(admin, summer))
+
+  const saved = visitor.waitForEvent('download')
+  await visitor.getByRole('button', { name: 'Download all (3)' }).click()
+
+  expect((await saved).suggestedFilename()).toBe('summer.zip')
+})
+
+test('a link tells the day and place of its event', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  await visitor.goto(
+    await shareLink(admin, summer, { event_date: '2026-11-16', place: 'Gym' }),
+  )
+
+  await expect(visitor.getByText(/2026.* · Gym$/)).toBeVisible()
+})
+
+test('the bar on top of a link leads to the home page', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  await visitor.goto(await shareLink(admin, summer))
+
+  await visitor.getByRole('link', { name: 'cherrypic' }).click()
+
+  await expect(visitor).toHaveURL('/')
+})
+
 test('a revoked link shows nothing the next time it is opened', async ({
   admin,
   summer,
