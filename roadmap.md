@@ -35,8 +35,13 @@ What the storefront still owes before it is closed:
    end:
    - a cart: a visitor picks photos of a monetized album, and pays for those
      alone
-   - the pay flow, with a payment provider still to be chosen, as the
-     prices
+   - the pay flow, through Flow (flow.cl). Its sandbox serves local
+     development and UAT
+   - prices: one price per photo, and a lower one for every photo of a
+     purchase of at least a number of them. The admin sets the three. A
+     purchase is of 4 photos at least: Flow takes no payment under 350 CLP,
+     so the admin cannot save prices that let 4 photos, or the photos that
+     get the lower price, come under it
    - email, built once for every message the app will send. The first is
      the buyer's permanent download link
    - bought photos are kept apart, so deleting a photo or a folder never
