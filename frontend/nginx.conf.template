@@ -26,6 +26,13 @@ server {
         proxy_buffering off;
     }
 
+    # the page every route loads, asked for again on each visit: after a
+    # deploy it names the new scripts, whose hashed names can be kept forever
+    location = /index.html {
+        root /srv;
+        add_header Cache-Control "no-cache";
+    }
+
     # everything else is the single-page app
     location / {
         root /srv;
