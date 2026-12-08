@@ -1,3 +1,6 @@
+import asyncio
+import secrets
+
 import pytest
 
 from app.core import config, versions
@@ -60,9 +63,15 @@ async def event(create_folder, store_photo, create_share):
     return {"path": f"/s/{share['token']}", "sample": ids[0], "sold": ids[1:]}
 
 
-async def order(visitor, event, photo_ids, email=BUYER):
+async def order(visitor, event, photo_ids, email=BUYER, key=None):
+    """Ask for a purchase, as a new one unless a key of an earlier one is given."""
     return await visitor.post(
-        f"{event['path']}/orders", json={"photo_ids": photo_ids, "email": email}
+        f"{event['path']}/orders",
+        json={
+            "photo_ids": photo_ids,
+            "email": email,
+            "key": key or secrets.token_urlsafe(16),
+        },
     )
 
 
@@ -131,7 +140,11 @@ async def test_a_free_link_sells_nothing(visitor, summer, create_share, fake_flo
     photos = list(summer["photos"].values())
     answer = await visitor.post(
         f"/s/{share['token']}/orders",
-        json={"photo_ids": [photo["id"] for photo in photos], "email": BUYER},
+        json={
+            "photo_ids": [photo["id"] for photo in photos],
+            "email": BUYER,
+            "key": secrets.token_urlsafe(16),
+        },
     )
 
     assert answer.status_code == 409
@@ -186,6 +199,45 @@ async def test_a_rejected_payment_is_told_on_the_purchase(visitor, event, fake_f
     await visitor.get(f"/orders/{token}/return")
 
     assert (await visitor.get(f"/orders/{token}")).json()["status"] == "rejected"
+
+
+async def test_a_purchase_asked_again_opens_no_second_payment(
+    visitor, event, fake_flow
+):
+    key = secrets.token_urlsafe(16)
+    first = (await order(visitor, event, event["sold"][:4], key=key)).json()
+
+    again = (await order(visitor, event, event["sold"][:4], key=key)).json()
+
+    assert again == first
+    assert len(fake_flow.asked) == 1
+    assert await db.orders.count_documents({}) == 1
+
+
+async def test_a_purchase_asked_twice_at_once_is_one_order(visitor, event, fake_flow):
+    key = secrets.token_urlsafe(16)
+
+    answers = await asyncio.gather(
+        order(visitor, event, event["sold"][:4], key=key),
+        order(visitor, event, event["sold"][:4], key=key),
+    )
+
+    assert answers[0].json() == answers[1].json()
+    assert await db.orders.count_documents({}) == 1
+
+
+async def test_flow_telling_a_payment_twice_changes_nothing_the_second_time(
+    visitor, event, fake_flow
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    fake_flow.settle(token, flow.PAID)
+    await visitor.post("/flow/confirmation", data={"token": f"flow-{token}"})
+    paid_at = (await db.orders.find_one({"token": token}))["paid_at"]
+
+    told = await visitor.post("/flow/confirmation", data={"token": f"flow-{token}"})
+
+    assert told.status_code == 200
+    assert (await db.orders.find_one({"token": token}))["paid_at"] == paid_at
 
 
 async def test_a_paid_purchase_stays_paid(visitor, event, fake_flow):

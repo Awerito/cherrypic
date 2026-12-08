@@ -9,6 +9,9 @@ class OrderIn(BaseModel):
     photo_ids: Annotated[list[str], Field(min_length=1)]
     # where the purchase is told: Flow sends its receipt there
     email: EmailStr
+    # drawn by the browser once per purchase: the same purchase asked for
+    # again, by a second click or a retry, comes back as the one opened first
+    key: Annotated[str, Field(min_length=16, max_length=64)]
 
 
 class OrderStarted(BaseModel):

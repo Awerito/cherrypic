@@ -1,6 +1,7 @@
 import secrets
 
 from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
 
 from app.core import clock, config, versions
 from app.core.database import db
@@ -29,13 +30,17 @@ async def get(token: str) -> dict | None:
 
 
 async def create(
-    share_id: ObjectId, title: str, photo_ids: list[ObjectId], email: str
-) -> tuple[dict, str]:
+    share_id: ObjectId, title: str, photo_ids: list[ObjectId], email: str, key: str
+) -> dict:
     """Open a payment at Flow for some photos, and keep the order it pays.
 
-    Returns the order and where its buyer pays. Nothing is kept when Flow
-    refuses the payment: flow.create_payment raises first.
+    An order already opened under the same key is returned instead, and no
+    second payment is opened. Nothing is kept when Flow refuses the payment:
+    flow.create_payment raises first.
     """
+    opened = await db.orders.find_one({"key": key})
+    if opened:
+        return opened
     token = secrets.token_urlsafe(16)
     amount = pricing.total(await prices.get(), len(photo_ids))
     flow_token, pay_url = await flow.create_payment(
@@ -51,17 +56,25 @@ async def create(
     order = {
         "schema_version": versions.ORDERS,
         "token": token,
+        "key": key,
         "share_id": share_id,
         "photo_ids": photo_ids,
         "email": email,
         "amount": amount,
         "status": "pending",
         "flow_token": flow_token,
+        # where the buyer pays: handed again when the purchase is asked again
+        "pay_url": pay_url,
         "created_at": clock.now(),
         "paid_at": None,
     }
-    await db.orders.insert_one(order)
-    return order, pay_url
+    try:
+        await db.orders.insert_one(order)
+    except DuplicateKeyError:
+        # the same purchase asked twice at once: the first one kept is the
+        # order. The payment opened here is never shown, and is never paid
+        return await db.orders.find_one({"key": key})
+    return order
 
 
 async def settle(order: dict) -> dict:

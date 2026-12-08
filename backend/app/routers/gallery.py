@@ -177,9 +177,13 @@ async def order_photos(access: Granted, body: OrderIn) -> OrderStarted:
         )
     folder = await folders.get(access.folder_id)
     try:
-        order, pay_url = await orders.create(
-            access.share_id, access.title or folder["name"], wanted, body.email
+        order = await orders.create(
+            access.share_id,
+            access.title or folder["name"],
+            wanted,
+            body.email,
+            body.key,
         )
     except httpx.HTTPStatusError:
         raise HTTPException(502, "Flow refused the payment")
-    return OrderStarted(token=order["token"], pay_url=pay_url)
+    return OrderStarted(token=order["token"], pay_url=order["pay_url"])
