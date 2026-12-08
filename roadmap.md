@@ -26,8 +26,6 @@ What the storefront still owes before it is closed:
 - A browser may keep showing the previous version of the app after a deploy
   until a forced reload. `frontend/nginx.conf.template` does not make
   `index.html` be asked for again on each visit. Not confirmed as the cause.
-- A cover whose four photos all fit in one row uses a single tall row
-  instead of two. The owner has not said whether that is wanted.
 - Revoking a link does not ask first.
 
 ## Next
