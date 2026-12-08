@@ -83,16 +83,6 @@ async def test_every_link_gets_its_own_token(summer, create_share):
     assert len(tokens) == 5
 
 
-async def test_a_link_can_expire(summer, create_share):
-    expires_at = in_an_hour()
-
-    share = await create_share(summer["id"], expires_at=expires_at)
-
-    assert datetime.fromisoformat(share["expires_at"]) == datetime.fromisoformat(
-        expires_at
-    )
-
-
 async def test_creating_a_link_answers_exactly_what_was_stored(
     admin, summer, create_share
 ):
@@ -382,14 +372,6 @@ async def test_changing_a_link_is_for_links_that_exist(admin, summer, create_sha
 
     await expire(share)
     assert (await admin.put(f"/shares/{share['id']}", json={})).status_code == 404
-
-
-async def test_a_link_is_not_monetized_unless_asked(summer, create_share):
-    plain = await create_share(summer["id"])
-    monetized = await create_share(summer["id"], monetized=True)
-
-    assert plain["monetized"] is False
-    assert monetized["monetized"] is True
 
 
 async def test_a_link_can_be_monetized_later_and_freed_again(

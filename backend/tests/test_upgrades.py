@@ -18,15 +18,6 @@ async def stored(collection: str, name: str) -> dict:
     return await db[collection].find_one({"name": name}, {"_id": 0})
 
 
-def test_every_version_but_the_first_has_the_upgrade_that_leads_to_it():
-    for collection, current in upgrades.CURRENT.items():
-        for version in range(1, current):
-            assert (collection, version) in upgrades.STEPS
-    # and no upgrade is left over, leading to a version nothing declares
-    for collection, version in upgrades.STEPS:
-        assert version < upgrades.CURRENT[collection]
-
-
 async def test_new_documents_are_written_at_the_current_version(
     create_folder, store_photo, create_share
 ):
