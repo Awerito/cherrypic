@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { shareUrl } from '@/api/shares'
 import { LifetimeSelect } from '@/components/LifetimeSelect'
 import { Panel, PanelSection } from '@/components/Panel'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { formatDate, formatDay } from '@/lib/format'
@@ -87,6 +87,15 @@ export function LinkPanel({
             <Button variant="neutral" onClick={handleCopy}>
               {copied ? 'Copied' : 'Copy link'}
             </Button>
+            {/* the page a visitor gets, in a tab of its own */}
+            <a
+              href={shareUrl(link)}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: 'neutral' })}
+            >
+              Open link
+            </a>
           </>
         )}
         <Field label="Title">

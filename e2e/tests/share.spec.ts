@@ -47,6 +47,22 @@ test('"Copy link" puts the full address on the clipboard', async ({
   expect(copied).toBe(baseURL + link)
 })
 
+test('"Open link" opens the page a visitor gets, in a tab of its own', async ({
+  admin,
+  summer,
+}) => {
+  const link = await shareLink(admin, summer)
+  await admin.goto(summer.path)
+  await admin.getByRole('link', { name: 'Open', exact: true }).click()
+
+  const opened = admin.context().waitForEvent('page')
+  await admin.getByRole('link', { name: 'Open link' }).click()
+
+  const visitorPage = await opened
+  await expect(visitorPage).toHaveURL(new RegExp(`${link}$`))
+  await expect(visitorPage.getByRole('img', { name: 'a.jpg' })).toBeVisible()
+})
+
 test('a link to the ticked photos shows only those', async ({
   admin,
   summer,
