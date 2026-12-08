@@ -53,8 +53,8 @@ Done, and paid once in the Flow sandbox from the app, 18 photos:
   its address
 - email, through Gmail with an app password, one function for every
   message the app will send. The buyer gets the link to the page of their
-  order once, when the photos can be downloaded. Not yet received from a
-  real purchase
+  order once, when the photos can be downloaded. Received by the owner,
+  built from a real paid order
 
 Left, in this order:
 
