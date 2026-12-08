@@ -1,4 +1,13 @@
 import io
+import os
+
+# each parallel worker gets a database and a bucket of its own, set before
+# the app reads them: "cherrypic_test" becomes "cherrypic_gw3_test"
+worker = os.environ.get("PYTEST_XDIST_WORKER")
+if worker:
+    db, bucket = os.environ["MONGO_DB"], os.environ["S3_BUCKET"]
+    os.environ["MONGO_DB"] = f"{db.removesuffix('_test')}_{worker}_test"
+    os.environ["S3_BUCKET"] = f"{bucket.removesuffix('-test')}-{worker}-test"
 
 import pytest
 from httpx import ASGITransport, AsyncClient
