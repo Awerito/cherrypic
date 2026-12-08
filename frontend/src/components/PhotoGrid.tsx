@@ -29,6 +29,8 @@ export interface PhotoGridProps<P extends Photo> {
    * apart from the click that opens the photo.
    */
   corner?: (photo: P) => ReactNode
+  /** the height every row shares, as a class */
+  rowHeight?: string
 }
 
 /**
@@ -45,6 +47,7 @@ export function PhotoGrid<P extends Photo>({
   isDimmed,
   overlay,
   corner,
+  rowHeight = 'h-48',
 }: PhotoGridProps<P>) {
   return (
     // the ::after element soaks up the free space of the last row, which
@@ -57,7 +60,8 @@ export function PhotoGrid<P extends Photo>({
           <li
             key={photo.id}
             className={cn(
-              'relative h-48 grow transition-opacity',
+              'relative grow transition-opacity',
+              rowHeight,
               isDimmed?.(photo.id) && 'opacity-30',
             )}
             style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
