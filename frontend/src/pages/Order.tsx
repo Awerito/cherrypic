@@ -18,7 +18,11 @@ const FOLLOW_EVERY = 2000
 function told(order: OrderData) {
   if (order.status === 'paid')
     return order.download_url
-      ? ['Paid', 'bg-chart-4', 'Thank you. Your photos are ready']
+      ? [
+          'Paid',
+          'bg-chart-4',
+          'Thank you. Your photos are ready. Keep the address of this page: it is your link to them, for good',
+        ]
       : ['Paid', 'bg-chart-4', 'Thank you. Your photos are being put together']
   if (order.status === 'pending')
     return [
