@@ -85,7 +85,9 @@ test('a link that expires says until when, to the admin and the visitor', async 
 
   await expect(admin.getByText(/3 photos · expires /)).toBeVisible()
   await visitor.goto(await newestLink(admin))
-  await expect(visitor.getByText(/3 photos · available until /)).toBeVisible()
+  await expect(
+    visitor.getByText(/3 photos, full size, yours to keep · available until /),
+  ).toBeVisible()
 })
 
 test('a visitor downloads several photos as one ZIP named after the folder', async ({
