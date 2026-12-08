@@ -3,10 +3,14 @@ import secrets
 
 import pytest
 
+import io
+from zipfile import ZipFile
+
 from app.core import config, versions
 from app.core.database import db
-from app.services import flow
+from app.services import flow, orders, storage
 from tests.conftest import jpeg
+from tests.reset import stored_keys
 
 # a domain email-validator takes: it refuses reserved ones such as .test.
 # Nothing is ever sent from the suite
@@ -94,7 +98,12 @@ async def test_a_purchase_of_photos_opens_a_payment_at_flow(visitor, event, fake
     assert stored["status"] == "pending"
     assert stored["schema_version"] == versions.ORDERS
     shown = (await visitor.get(f"/orders/{started['token']}")).json()
-    assert shown == {"status": "pending", "amount": 400, "photo_count": 4}
+    assert shown == {
+        "status": "pending",
+        "amount": 400,
+        "photo_count": 4,
+        "download_url": None,
+    }
 
 
 async def test_the_price_follows_the_prices_the_admin_set(
@@ -255,3 +264,107 @@ async def test_an_order_never_made_shows_nothing(visitor):
     assert (await visitor.get("/orders/no-such-order")).status_code == 404
     told = await visitor.post("/flow/confirmation", data={"token": "no-such-payment"})
     assert told.status_code == 404
+
+
+async def zips_made():
+    """Wait for the ZIPs being made in the background."""
+    await asyncio.gather(*orders.making)
+
+
+def zip_names(key: str) -> list[str]:
+    body = storage.s3.get_object(Bucket=config.S3_BUCKET, Key=key)["Body"].read()
+    return ZipFile(io.BytesIO(body)).namelist()
+
+
+async def test_the_zip_of_a_purchase_is_made_while_it_is_paid_and_not_handed(
+    visitor, event, fake_flow
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+
+    await zips_made()
+
+    assert storage.pending_zip_key(token) in stored_keys()
+    assert storage.bought_zip_key(token) not in stored_keys()
+    assert (await visitor.get(f"/orders/{token}")).json()["download_url"] is None
+
+
+async def test_a_paid_purchase_hands_the_zip_of_the_photos_bought(
+    visitor, event, fake_flow
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    await zips_made()
+    fake_flow.settle(token, flow.PAID)
+
+    await visitor.get(f"/orders/{token}/return")
+
+    url = (await visitor.get(f"/orders/{token}")).json()["download_url"]
+    assert storage.bought_zip_key(token) in url
+    assert zip_names(storage.bought_zip_key(token)) == [
+        "1.jpg",
+        "2.jpg",
+        "3.jpg",
+        "4.jpg",
+    ]
+
+
+async def test_a_purchase_paid_before_its_zip_is_made_gets_it_once_made(
+    visitor, event, fake_flow
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    fake_flow.settle(token, flow.PAID)
+
+    await visitor.get(f"/orders/{token}/return")
+    await zips_made()
+
+    assert (await visitor.get(f"/orders/{token}")).json()["download_url"]
+    assert storage.bought_zip_key(token) in stored_keys()
+
+
+async def test_what_was_bought_outlives_the_folder_it_came_from(
+    admin, visitor, event, fake_flow
+):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    await zips_made()
+    fake_flow.settle(token, flow.PAID)
+    await visitor.get(f"/orders/{token}/return")
+    folder_id = (await db.orders.find_one({"token": token}))["folder_id"]
+
+    assert (await admin.delete(f"/folders/{folder_id}")).status_code == 204
+
+    assert zip_names(storage.bought_zip_key(token)) == [
+        "1.jpg",
+        "2.jpg",
+        "3.jpg",
+        "4.jpg",
+    ]
+    assert (await visitor.get(f"/orders/{token}")).json()["download_url"]
+
+
+async def test_garage_drops_the_zips_left_unpaid_a_day():
+    storage.expire_pending_zips()
+
+    rules = storage.s3.get_bucket_lifecycle_configuration(Bucket=config.S3_BUCKET)
+    assert rules["Rules"] == [
+        {
+            "ID": "unpaid-zips",
+            "Status": "Enabled",
+            "Filter": {"Prefix": "pending/"},
+            "Expiration": {"Days": 1},
+        }
+    ]
+
+
+async def test_a_restart_finishes_the_zip_of_a_paid_purchase(visitor, event, fake_flow):
+    token = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    await zips_made()
+    # as a restart in the middle leaves it: paid, its ZIP never finished
+    storage.delete(storage.pending_zip_key(token))
+    await db.orders.update_one(
+        {"token": token}, {"$set": {"status": "paid", "zip_ready": False}}
+    )
+
+    await orders.resume()
+    await zips_made()
+
+    assert storage.bought_zip_key(token) in stored_keys()
+    assert (await visitor.get(f"/orders/{token}")).json()["download_url"]

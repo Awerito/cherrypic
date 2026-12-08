@@ -179,6 +179,7 @@ async def order_photos(access: Granted, body: OrderIn) -> OrderStarted:
     try:
         order = await orders.create(
             access.share_id,
+            access.folder_id,
             access.title or folder["name"],
             wanted,
             body.email,

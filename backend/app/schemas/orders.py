@@ -30,3 +30,6 @@ class OrderOut(BaseModel):
     # in Chilean pesos
     amount: int
     photo_count: int
+    # downloads the ZIP of the photos bought: null until the order is paid
+    # and its ZIP is ready. Valid an hour; the page asks again for a new one
+    download_url: str | None

@@ -1,3 +1,4 @@
+import asyncio
 import io
 import os
 
@@ -15,7 +16,7 @@ from PIL import Image
 
 from app.core import config, database
 from app.main import app
-from app.services import storage
+from app.services import orders, storage
 from tests.reset import reset_stores
 
 # every test starts by emptying the database and the bucket: refuse to run
@@ -35,7 +36,10 @@ async def empty_stores(indexes):
     """Empty the database and the bucket before each test.
 
     Before and not after, so what a failed test left behind can be looked at.
+    The ZIPs an earlier test left being made are let finish first: they would
+    write into the stores of this one.
     """
+    await asyncio.gather(*orders.making, return_exceptions=True)
     await reset_stores()
 
 

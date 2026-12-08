@@ -16,6 +16,7 @@ from app.routers import (
     shares,
     storefront,
 )
+from app.services import orders as orders_service
 from app.services import storage, upgrades
 
 
@@ -26,6 +27,8 @@ async def lifespan(app: FastAPI):
     # of each document. If an upgrade fails, the backend does not start
     await upgrades.run()
     await asyncio.to_thread(storage.allow_browser_access)
+    await asyncio.to_thread(storage.expire_pending_zips)
+    await orders_service.resume()
     yield
 
 

@@ -47,6 +47,44 @@ def protected_preview_key(photo_id) -> str:
     return f"photos/{photo_id}/protected-preview.webp"
 
 
+# the ZIP of a purchase while it waits to be paid: Garage drops it a day on
+PENDING_ZIPS = "pending/"
+
+
+def pending_zip_key(order_token: str) -> str:
+    return f"{PENDING_ZIPS}{order_token}.zip"
+
+
+def bought_zip_key(order_token: str) -> str:
+    """The ZIP of a paid purchase, kept apart from the photos it was made of."""
+    return f"orders/{order_token}.zip"
+
+
+def expire_pending_zips():
+    """Have Garage delete, at its daily round, the ZIPs left unpaid a day.
+
+    It is the only lifecycle rule of the bucket: setting it replaces any other.
+    """
+    s3.put_bucket_lifecycle_configuration(
+        Bucket=config.S3_BUCKET,
+        LifecycleConfiguration={
+            "Rules": [
+                {
+                    "ID": "unpaid-zips",
+                    "Status": "Enabled",
+                    "Filter": {"Prefix": PENDING_ZIPS},
+                    "Expiration": {"Days": 1},
+                }
+            ]
+        },
+    )
+
+
+def copy(source: str, key: str):
+    """Copy an object inside the bucket: its bytes never leave the storage."""
+    s3.copy({"Bucket": config.S3_BUCKET, "Key": source}, config.S3_BUCKET, key)
+
+
 def allow_browser_access():
     """
     Let pages served from APP_ORIGIN upload straight into the bucket and read

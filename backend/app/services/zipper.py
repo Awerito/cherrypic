@@ -45,6 +45,12 @@ def unique_names(filenames: Iterable[str]) -> list[str]:
     return names
 
 
+def write_zip(photos: list[dict], fileobj):
+    """Write a ZIP of the photo originals into a writable binary file."""
+    for chunk in zip_photos(photos):
+        fileobj.write(chunk)
+
+
 def zip_photos(photos: list[dict]) -> Iterator[bytes]:
     """Yield a ZIP of the photo originals, built while it is being sent."""
     sink = _Sink()

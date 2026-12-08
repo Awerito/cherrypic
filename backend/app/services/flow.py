@@ -7,6 +7,9 @@ from app.core import config
 
 # what payment/getStatus says of a payment
 PENDING, PAID, REJECTED, CANCELLED = 1, 2, 3, 4
+# seconds a payment can be paid after it is opened: Flow refuses it after.
+# Within the day Garage keeps an unpaid ZIP
+PAY_WITHIN = 3600
 
 
 def sign(params: dict) -> str:
@@ -49,6 +52,7 @@ async def create_payment(
                     "email": email,
                     "urlConfirmation": url_confirmation,
                     "urlReturn": url_return,
+                    "timeout": PAY_WITHIN,
                 }
             ),
         )
