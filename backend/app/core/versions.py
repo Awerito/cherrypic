@@ -6,6 +6,7 @@ PHOTOS = 2
 SHARES = 3
 ANNOUNCEMENTS = 1
 PRICES = 1
+ORDERS = 1
 
 
 def at(version: int) -> dict:

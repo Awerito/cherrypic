@@ -10,6 +10,7 @@ from app.routers import (
     auth,
     folders,
     gallery,
+    orders,
     photos,
     prices,
     shares,
@@ -50,6 +51,7 @@ for router in (
     shares.router,
     announcements.router,
     prices.router,
+    orders.router,
     storefront.router,
     gallery.router,
 ):

@@ -1,7 +1,7 @@
 from app.core import config, database
 from app.services import storage
 
-COLLECTIONS = ("folders", "photos", "shares", "announcements", "prices")
+COLLECTIONS = ("folders", "photos", "shares", "announcements", "prices", "orders")
 # what the bucket holds of a stored photo: its original, the thumbnail and
 # preview, and the protected thumbnail and preview
 FILES_PER_PHOTO = 5

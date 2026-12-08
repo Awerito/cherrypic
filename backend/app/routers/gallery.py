@@ -3,13 +3,15 @@ from datetime import date, datetime
 from typing import Annotated
 from urllib.parse import quote
 
+import httpx
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Form, HTTPException, Response
 from fastapi.responses import RedirectResponse, StreamingResponse
 
 from app.routers.ids import object_id
+from app.schemas.orders import OrderIn, OrderStarted
 from app.schemas.shares import GalleryOut
-from app.services import folders, photos, shares, storage, zipper
+from app.services import folders, orders, photos, pricing, shares, storage, zipper
 
 # seconds a single-photo download URL stays valid: used right away by a redirect
 DOWNLOAD_URL_TTL = 60
@@ -19,6 +21,8 @@ DOWNLOAD_URL_TTL = 60
 class Access:
     """A visitor's permission to see what one share link shows."""
 
+    # the link that grants it
+    share_id: ObjectId
     folder_id: ObjectId
     # when the permission ends, None when it does not
     expires_at: datetime | None
@@ -59,6 +63,7 @@ async def share_access(token: str) -> Access:
     if not share:
         raise HTTPException(404)
     return Access(
+        share["_id"],
         share["folder_id"],
         share["expires_at"],
         shares.lifetime(share),
@@ -147,3 +152,34 @@ async def download_zip(
         media_type="application/zip",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
     )
+
+
+@router.post("/orders")
+async def order_photos(access: Granted, body: OrderIn) -> OrderStarted:
+    """Open the purchase of photos of a monetized link, and say where to pay.
+
+    409 on a link that sells nothing. 404 when a photo is not one the link
+    shows. 422 for a free sample, which needs no buying, and for fewer photos
+    than a purchase holds. 502 when Flow refuses the payment.
+    """
+    if not access.monetized:
+        raise HTTPException(409, "this link sells nothing")
+    # each photo once, however many times it was asked for
+    wanted = list(dict.fromkeys(object_id(photo_id) for photo_id in body.photo_ids))
+    found = await access.visible(wanted)
+    if len(found) != len(wanted):
+        raise HTTPException(404)
+    if any(access.gives_free(photo) for photo in found):
+        raise HTTPException(422, "free samples are not sold")
+    if len(found) < pricing.MINIMUM_PHOTOS:
+        raise HTTPException(
+            422, f"a purchase holds {pricing.MINIMUM_PHOTOS} photos at least"
+        )
+    folder = await folders.get(access.folder_id)
+    try:
+        order, pay_url = await orders.create(
+            access.share_id, access.title or folder["name"], wanted, body.email
+        )
+    except httpx.HTTPStatusError:
+        raise HTTPException(502, "Flow refused the payment")
+    return OrderStarted(token=order["token"], pay_url=pay_url)

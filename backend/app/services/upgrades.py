@@ -122,6 +122,7 @@ CURRENT = {
     "shares": versions.SHARES,
     "announcements": versions.ANNOUNCEMENTS,
     "prices": versions.PRICES,
+    "orders": versions.ORDERS,
 }
 
 
