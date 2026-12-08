@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  Link,
   useBlocker,
   useLocation,
   useNavigate,
@@ -9,15 +8,10 @@ import {
   useParams,
 } from 'react-router'
 import { getAnnouncement } from '@/api/announcement'
-import { ApiError } from '@/api/client'
-import { getFolder } from '@/api/folders'
 import { createShare, revokeShare, updateShare } from '@/api/shares'
-import type { HeaderSlot } from '@/components/AdminLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CoverStar } from '@/components/CoverStar'
-import { Lightbox } from '@/components/Lightbox'
 import { LinkPanel } from '@/components/LinkPanel'
-import { PhotoGrid } from '@/components/PhotoGrid'
 import { plural } from '@/lib/format'
 import {
   draftOf,
@@ -25,68 +19,49 @@ import {
   toBody,
   withCoverToggled,
   withPhotoToggled,
-  type LinkDraft,
 } from '@/lib/linkDraft'
+import type { FolderOutlet } from '@/pages/Folder'
 import type { Announcement } from '@/types/announcement'
-import type { FolderDetail } from '@/types/folder'
-import type { Share } from '@/types/share'
-
-/** What the page works with, once it is all read from the server. */
-interface Loaded {
-  folder: FolderDetail
-  /** the link as it stands, null for one that does not exist yet */
-  link: Share | null
-  announcement: Announcement | null
-  /** the draft as it was when the page opened */
-  start: LinkDraft
-}
 
 /**
  * The page of one share link of a folder: its photos, its cover and its
- * settings. It works on a draft, and the link is created or changed only
- * when the admin confirms it.
+ * settings. It opens over the page of the folder, which goes on drawing the
+ * photos: this page puts on them what the link has, and stands in for the
+ * panel. It works on a draft, and the link is created or changed only when
+ * the admin confirms it.
  */
 export function FolderLink() {
   // linkId is missing on the page of a link that does not exist yet
-  const { folderId, linkId } = useParams() as {
-    folderId: string
-    linkId?: string
-  }
+  const { linkId } = useParams() as { linkId?: string }
+  const { folder, headerSlot, showLink, reloadLinks } =
+    useOutletContext<FolderOutlet>()
   // the photos the folder page asked a new link for
   const asked = useLocation().state as { photoIds?: string[] } | null
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [draft, setDraft] = useState<LinkDraft | null>(null)
-  const [notFound, setNotFound] = useState(false)
-  // position of the photo open in the lightbox, null while it is closed
-  const [openIndex, setOpenIndex] = useState<number | null>(null)
+  // the link as it stood when the page opened, null for one that does not
+  // exist yet
+  const [link] = useState(
+    () => folder.shares.find(({ id }) => id === linkId) ?? null,
+  )
+  // the draft as it was when the page opened
+  const [start] = useState(() =>
+    link
+      ? draftOf(link)
+      : newDraft(asked?.photoIds ?? folder.photos.map(({ id }) => id)),
+  )
+  const [draft, setDraft] = useState(start)
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null)
   // true once the draft was kept or the link revoked: leaving loses nothing
   const settled = useRef(false)
   const navigate = useNavigate()
-  const headerSlot = useOutletContext<HeaderSlot>()
 
   useEffect(() => {
-    Promise.all([getFolder(folderId), getAnnouncement()])
-      .then(([folder, announcement]) => {
-        const link = folder.shares.find(({ id }) => id === linkId) ?? null
-        if (linkId && !link) return setNotFound(true)
-        const start = link
-          ? draftOf(link)
-          : newDraft(asked?.photoIds ?? folder.photos.map(({ id }) => id))
-        setLoaded({ folder, link, announcement, start })
-        setDraft(start)
-      })
-      .catch((error) => {
-        if (!(error instanceof ApiError && error.status === 404)) throw error
-        setNotFound(true)
-      })
-    // what the folder page asked for is read once, when the page opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folderId, linkId])
+    getAnnouncement().then(setAnnouncement)
+  }, [])
 
-  const changed =
-    loaded !== null && JSON.stringify(draft) !== JSON.stringify(loaded.start)
+  const notFound = linkId !== undefined && link === null
+  const changed = JSON.stringify(draft) !== JSON.stringify(start)
   // a link that does not exist yet is all unsaved
-  const unsaved = loaded !== null && (loaded.link === null || changed)
+  const unsaved = !notFound && (link === null || changed)
 
   // leaving the page with work that was not confirmed asks first
   const blocker = useBlocker(() => unsaved && !settled.current)
@@ -98,57 +73,22 @@ export function FolderLink() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [unsaved])
 
-  if (notFound) return <p>Link not found</p>
-  if (!loaded || !draft) return null
-  const { folder, link, announcement } = loaded
-  const folderPath = `/admin/folders/${folder.id}`
-  const order = folder.photos.map(({ id }) => id)
-  const included = new Set(draft.photoIds)
+  // a layout effect: the photos never get painted without what the link
+  // puts on them
+  useLayoutEffect(() => {
+    if (notFound) return
+    const order = folder.photos.map(({ id }) => id)
+    const included = new Set(draft.photoIds)
+    // each change builds on the draft as it stands at that moment, not as it
+    // was when the page was last drawn: two quick clicks both count
+    const toggle = (photoId: string) =>
+      setDraft((current) => withPhotoToggled(current, photoId, order))
+    const toggleCover = (photoId: string) =>
+      setDraft((current) => withCoverToggled(current, photoId, order))
 
-  async function handleKeep() {
-    const body = toBody(draft!, link?.expires_at ?? null, Date.now())
-    const kept = link
-      ? await updateShare(link.id, body)
-      : await createShare(folder.id, body)
-    settled.current = true
-    // the folder page tags a link that was just created
-    navigate(folderPath, { state: link ? null : { newestId: kept.id } })
-  }
-
-  async function handleRevoke() {
-    await revokeShare(link!.id)
-    settled.current = true
-    navigate(folderPath)
-  }
-
-  // each change builds on the draft as it stands at that moment, not as it
-  // was when the page was last drawn: two quick clicks both count
-  const toggle = (photoId: string) =>
-    setDraft((current) => current && withPhotoToggled(current, photoId, order))
-  const toggleCover = (photoId: string) =>
-    setDraft((current) => current && withCoverToggled(current, photoId, order))
-
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      {/* the header says where this is: the folder, then the link by its
-          title, as the title field has it */}
-      {headerSlot &&
-        createPortal(
-          <>
-            <span aria-hidden="true">/</span>
-            <Link to={folderPath} className="truncate">
-              {folder.name}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="truncate">
-              {draft.title || (link ? 'link' : 'new link')}
-            </span>
-          </>,
-          headerSlot,
-        )}
-
-      <div>
-        <div className="mb-3 flex min-h-8 flex-wrap items-center gap-3 text-sm">
+    showLink({
+      toolbar: (
+        <>
           <b>
             {draft.photoIds.length} of {folder.photos.length} photos in this
             link
@@ -161,28 +101,65 @@ export function FolderLink() {
               {link ? 'Changes not saved yet' : 'Not created yet'}
             </span>
           )}
-        </div>
-        {/* every photo of the folder: a tick puts it in the link, and a star
-            puts a photo of the link on its cover */}
-        <PhotoGrid
-          photos={folder.photos}
-          onOpen={setOpenIndex}
-          selection={{ selectedIds: included, onToggle: toggle }}
-          frame={(photoId) =>
-            draft.coverIds.includes(photoId) ? 'pointed' : undefined
-          }
-          isDimmed={(photoId) => !included.has(photoId)}
-          corner={(photo) =>
-            included.has(photo.id) && (
-              <CoverStar
-                filename={photo.filename}
-                starred={draft.coverIds.includes(photo.id)}
-                onToggle={() => toggleCover(photo.id)}
-              />
-            )
-          }
-        />
-      </div>
+        </>
+      ),
+      // every photo of the folder: a tick puts it in the link, and a star
+      // puts a photo of the link on its cover
+      grid: {
+        selection: { selectedIds: included, onToggle: toggle },
+        frame: (photoId) =>
+          draft.coverIds.includes(photoId) ? 'pointed' : undefined,
+        isDimmed: (photoId) => !included.has(photoId),
+        corner: (photo) =>
+          included.has(photo.id) && (
+            <CoverStar
+              filename={photo.filename}
+              starred={draft.coverIds.includes(photo.id)}
+              onToggle={() => toggleCover(photo.id)}
+            />
+          ),
+      },
+    })
+  }, [notFound, folder.photos, draft, unsaved, link, showLink])
+  // leaving the page gives the photos back to the folder
+  useLayoutEffect(() => () => showLink(null), [showLink])
+
+  if (notFound) return <p>Link not found</p>
+  const folderPath = `/admin/folders/${folder.id}`
+
+  async function handleKeep() {
+    const body = toBody(draft, link?.expires_at ?? null, Date.now())
+    const kept = link
+      ? await updateShare(link.id, body)
+      : await createShare(folder.id, body)
+    settled.current = true
+    // the folder lists the link as it was kept
+    await reloadLinks()
+    // the folder page tags a link that was just created
+    navigate(folderPath, { state: link ? null : { newestId: kept.id } })
+  }
+
+  async function handleRevoke() {
+    await revokeShare(link!.id)
+    settled.current = true
+    await reloadLinks()
+    navigate(folderPath)
+  }
+
+  return (
+    <>
+      {/* the header says where this is: after the folder, the link by its
+          title, as the title field has it */}
+      {headerSlot &&
+        createPortal(
+          <>
+            <span aria-hidden="true">/</span>
+            <span className="truncate">
+              {draft.title || (link ? 'link' : 'new link')}
+            </span>
+          </>,
+          headerSlot,
+        )}
 
       <LinkPanel
         folderName={folder.name}
@@ -196,15 +173,6 @@ export function FolderLink() {
         onRevoke={handleRevoke}
       />
 
-      {openIndex !== null && (
-        <Lightbox
-          photos={folder.photos}
-          index={openIndex}
-          onIndex={setOpenIndex}
-          selection={{ selectedIds: included, onToggle: toggle }}
-        />
-      )}
-
       {blocker.state === 'blocked' && (
         <ConfirmDialog
           title={link ? 'Leave without saving?' : 'Leave without creating?'}
@@ -217,6 +185,6 @@ export function FolderLink() {
             : 'This link was not created.'}
         </ConfirmDialog>
       )}
-    </div>
+    </>
   )
 }

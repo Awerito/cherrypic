@@ -9,7 +9,7 @@ const FRAMES = {
   pointed: 'outline-4 outline-chart-3',
 }
 
-interface PhotoGridProps<P extends Photo> {
+export interface PhotoGridProps<P extends Photo> {
   photos: P[]
   /** called with the position of the photo that was clicked */
   onOpen: (index: number) => void

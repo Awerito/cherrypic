@@ -24,12 +24,11 @@ const router = createBrowserRouter(
       {/* every route nested here requires an admin session */}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Folders />} />
-        <Route path="folders/:folderId" element={<Folder />} />
-        <Route path="folders/:folderId/links/new" element={<FolderLink />} />
-        <Route
-          path="folders/:folderId/links/:linkId"
-          element={<FolderLink />}
-        />
+        <Route path="folders/:folderId" element={<Folder />}>
+          {/* the page of a link opens over the folder, which stays drawn */}
+          <Route path="links/new" element={<FolderLink />} />
+          <Route path="links/:linkId" element={<FolderLink />} />
+        </Route>
       </Route>
     </>,
   ),

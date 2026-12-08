@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent } from 'react'
+import { useEffect, useRef, type ChangeEvent } from 'react'
 import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
 import { Button } from '@/components/ui/button'
@@ -48,6 +48,10 @@ export function FolderPanel({
 }: FolderPanelProps) {
   const filePicker = useRef<HTMLInputElement>(null)
   const uploading = upload !== undefined && isRunning(upload)
+
+  // a panel that goes away takes the mouse off its links: no row is left to
+  // tell that it moved on
+  useEffect(() => () => onHoverShare(null), [onHoverShare])
 
   function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     onAddPhotos(Array.from(event.target.files ?? []))
