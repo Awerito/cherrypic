@@ -23,15 +23,12 @@ What the storefront still owes before it is closed:
 - The home page and the page of an album were checked by the suites only:
   nobody looked at them in the real app next to the prototype.
 - The page of a link was not looked at on a narrow screen.
-- The English texts of the admin and of the storefront were written by the
-  agent. The owner has not gone over them.
 - A browser may keep showing the previous version of the app after a deploy
   until a forced reload. `frontend/nginx.conf.template` does not make
   `index.html` be asked for again on each visit. Not confirmed as the cause.
 - A cover whose four photos all fit in one row uses a single tall row
   instead of two. The owner has not said whether that is wanted.
 - Revoking a link does not ask first.
-- `AGENTS.md` is not in git until the owner has gone over it.
 
 ## Next
 
