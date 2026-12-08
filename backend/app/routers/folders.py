@@ -3,7 +3,7 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.security import require_admin
-from app.routers.ids import object_id
+from app.routers.ids import FolderAsked, object_id
 from app.schemas.folders import FolderCreate, FolderDetail, FolderOut, FolderRename
 from app.services import folders, photos
 
@@ -40,10 +40,7 @@ async def rename_folder(folder_id: str, body: FolderRename) -> FolderOut:
 
 
 @router.get("/folders/{folder_id}")
-async def get_folder(folder_id: str) -> FolderDetail:
-    folder = await folders.get(object_id(folder_id))
-    if not folder:
-        raise HTTPException(404)
+async def get_folder(folder: FolderAsked) -> FolderDetail:
     summary = await folders.to_out(folder)
     ready = await photos.list_ready(folder["_id"])
     return FolderDetail(

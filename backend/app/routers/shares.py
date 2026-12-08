@@ -2,9 +2,9 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.security import require_admin
-from app.routers.ids import object_id
+from app.routers.ids import FolderAsked, object_id
 from app.schemas.shares import ShareIn, ShareOut
-from app.services import announcements, folders, photos, shares
+from app.services import announcements, photos, shares
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -33,11 +33,8 @@ async def _photos_asked_for(
 
 
 @router.post("/folders/{folder_id}/shares")
-async def create_share(folder_id: str, body: ShareIn) -> ShareOut:
+async def create_share(folder: FolderAsked, body: ShareIn) -> ShareOut:
     """Create a link to the photos of the folder named in the body."""
-    folder = await folders.get(object_id(folder_id))
-    if not folder:
-        raise HTTPException(404)
     photo_ids, cover_ids = await _photos_asked_for(folder["_id"], body)
     share = await shares.create(folder["_id"], body, photo_ids, cover_ids)
     if body.ends_announcement:
