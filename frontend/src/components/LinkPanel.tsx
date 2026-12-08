@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { shareUrl } from '@/api/shares'
 import { LifetimeSelect } from '@/components/LifetimeSelect'
+import { Panel, PanelSection } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -11,7 +12,6 @@ import {
   withOnTop,
   type LinkDraft,
 } from '@/lib/linkDraft'
-import { cn } from '@/lib/utils'
 import type { Announcement } from '@/types/announcement'
 import type { Share } from '@/types/share'
 
@@ -33,8 +33,6 @@ interface LinkPanelProps {
   onRevoke: () => void
 }
 
-const heading = 'text-xs font-heading tracking-wider uppercase'
-const section = 'relative flex flex-col gap-2.5 p-3.5'
 const tick = 'flex cursor-pointer items-center gap-2 text-xs'
 
 /** A field of the panel under its label. Every one of them may stay empty. */
@@ -73,9 +71,8 @@ export function LinkPanel({
   }
 
   return (
-    <aside className="sticky top-4 flex flex-col divide-y-2 divide-border rounded-base border-2 border-border bg-secondary-background shadow-shadow">
-      <section className={section}>
-        <h2 className={heading}>{link ? 'Link' : 'New link'}</h2>
+    <Panel>
+      <PanelSection title={link ? 'Link' : 'New link'}>
         {/* a link has an address to copy only once it exists */}
         {link && (
           <>
@@ -120,10 +117,9 @@ export function LinkPanel({
           />
           Monetized: watermarked, no free downloads
         </label>
-      </section>
+      </PanelSection>
 
-      <section className={section}>
-        <h2 className={heading}>Home page</h2>
+      <PanelSection title="Home page">
         {/* offered until this link takes it */}
         {announcement && !draft.endsAnnouncement && (
           <div className="flex flex-col items-start gap-1.5 rounded-base border-2 border-border bg-chart-3 p-2 text-black">
@@ -184,9 +180,9 @@ export function LinkPanel({
           {draft.monetized &&
             '. In a monetized link they are free samples: clean, and free to download'}
         </p>
-      </section>
+      </PanelSection>
 
-      <section className={cn(section, !link && 'rounded-b-base')}>
+      <PanelSection className={link ? undefined : 'rounded-b-base'}>
         {/* a link shows photos: one without any cannot be kept */}
         <Button
           disabled={!unsaved || draft.photoIds.length === 0}
@@ -197,17 +193,16 @@ export function LinkPanel({
         <Button variant="neutral" onClick={onLeave}>
           {unsaved ? 'Cancel' : `Back to ${folderName}`}
         </Button>
-      </section>
+      </PanelSection>
 
       {/* only a link that exists can be revoked */}
       {link && (
-        <section className={cn(section, 'rounded-b-base bg-chart-2/15')}>
-          <h2 className={heading}>Danger</h2>
+        <PanelSection title="Danger" danger>
           <Button variant="danger" onClick={onRevoke}>
             Revoke link
           </Button>
-        </section>
+        </PanelSection>
       )}
-    </aside>
+    </Panel>
   )
 }

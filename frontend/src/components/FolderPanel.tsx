@@ -1,10 +1,10 @@
 import { useEffect, useRef, type ChangeEvent } from 'react'
+import { Panel, PanelSection } from '@/components/Panel'
 import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
 import { Button } from '@/components/ui/button'
 import { isRunning, type Upload } from '@/hooks/useUploads'
 import { formatDate, plural } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import type { FolderDetail } from '@/types/folder'
 import type { Share } from '@/types/share'
 
@@ -27,9 +27,6 @@ interface FolderPanelProps {
   onHoverShare: (share: Share | null) => void
   onDeleteFolder: () => void
 }
-
-const heading = 'text-xs font-heading tracking-wider uppercase'
-const section = 'relative flex flex-col gap-2.5 p-3.5'
 
 /**
  * Everything that can be done to a folder, in one column that stays in view
@@ -60,9 +57,8 @@ export function FolderPanel({
   }
 
   return (
-    <aside className="sticky top-4 flex flex-col divide-y-2 divide-border rounded-base border-2 border-border bg-secondary-background shadow-shadow">
-      <section className={section}>
-        <h2 className={heading}>Folder</h2>
+    <Panel>
+      <PanelSection title="Folder">
         <p className="text-xs">
           {plural(folder.photos.length, 'photo')} · uploaded{' '}
           {formatDate(folder.created_at)}
@@ -90,10 +86,9 @@ export function FolderPanel({
           )}
         </p>
         {upload && <UploadLine upload={upload} />}
-      </section>
+      </PanelSection>
 
-      <section className={section}>
-        <h2 className={heading}>Share</h2>
+      <PanelSection title="Share">
         {/* a link shows stored photos: without one there is nothing to share */}
         <Button disabled={folder.photos.length === 0} onClick={onNewLink}>
           {selectedCount === 0
@@ -118,14 +113,13 @@ export function FolderPanel({
         {shares.length === 0 && (
           <p className="text-xs">Nobody else can see this folder yet</p>
         )}
-      </section>
+      </PanelSection>
 
-      <section className={cn(section, 'rounded-b-base bg-chart-2/15')}>
-        <h2 className={heading}>Danger</h2>
+      <PanelSection title="Danger" danger>
         <Button variant="danger" onClick={onDeleteFolder}>
           Delete folder
         </Button>
-      </section>
-    </aside>
+      </PanelSection>
+    </Panel>
   )
 }
