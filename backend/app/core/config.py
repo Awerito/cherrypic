@@ -16,3 +16,9 @@ S3_BUCKET = os.environ["S3_BUCKET"]
 
 # origin the frontend is served from, e.g. http://localhost:5173
 APP_ORIGIN = os.environ["APP_ORIGIN"]
+
+# Flow, the payment provider: https://sandbox.flow.cl/api for tests and UAT,
+# https://www.flow.cl/api for production
+FLOW_API_URL = os.environ["FLOW_API_URL"]
+FLOW_API_KEY = os.environ["FLOW_API_KEY"]
+FLOW_SECRET_KEY = os.environ["FLOW_SECRET_KEY"]

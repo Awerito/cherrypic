@@ -11,6 +11,9 @@ x-e2e-environment: &e2e-environment
   S3_PUBLIC_ENDPOINT: http://localhost:3900
   S3_ACCESS_KEY: ${S3_ACCESS_KEY}
   S3_SECRET_KEY: ${S3_SECRET_KEY}
+  FLOW_API_URL: https://sandbox.flow.cl/api
+  FLOW_API_KEY: ${FLOW_API_KEY}
+  FLOW_SECRET_KEY: ${FLOW_SECRET_KEY}
 
 services:
   mongo:
@@ -58,6 +61,10 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET: ${S3_BUCKET}
       APP_ORIGIN: http://localhost:5173
+      # Flow's sandbox: payments are made up, with its test cards
+      FLOW_API_URL: https://sandbox.flow.cl/api
+      FLOW_API_KEY: ${FLOW_API_KEY}
+      FLOW_SECRET_KEY: ${FLOW_SECRET_KEY}
     depends_on:
       - mongo
       - garage
@@ -86,6 +93,10 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET: ${S3_BUCKET}-test
       APP_ORIGIN: http://localhost:5173
+      # the suite stands in for Flow: nothing is sent there
+      FLOW_API_URL: https://flow.test/api
+      FLOW_API_KEY: test-flow-key
+      FLOW_SECRET_KEY: test-flow-secret
     depends_on:
       - mongo
       - garage
