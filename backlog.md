@@ -33,3 +33,4 @@ moves it there.
   with the link to go with it.
 - A photo deleted in the seconds between a purchase being opened and its ZIP
   being made is left out of the ZIP, though it was paid for.
+- A logo for cherrypic.
