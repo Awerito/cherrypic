@@ -3,8 +3,11 @@ import { firstRowCount, PLACES, placeFor, sharesOneRow } from '@/lib/mosaic'
 import { cn } from '@/lib/utils'
 import type { CoverPhoto } from '@/types/folder'
 
-/** a photo of a cover: a preview too where the cover is shown large */
-type MosaicPhoto = CoverPhoto & { preview_url?: string }
+/**
+ * A photo of a cover: a preview too where the cover is shown large, and its
+ * name where a visitor sees it
+ */
+type MosaicPhoto = CoverPhoto & { preview_url?: string; filename?: string }
 
 /** a cover changes one of its photos every this long on average, in milliseconds */
 const EVERY = 2500
@@ -119,7 +122,7 @@ export function CoverMosaic({ photos, large = false }: CoverMosaicProps) {
                   <img
                     key={place.photo.id}
                     src={source(place.photo)}
-                    alt=""
+                    alt={place.photo.filename ?? ''}
                     className={cn(
                       'absolute inset-0 size-full object-cover',
                       place.leaving && 'animate-cover-in',

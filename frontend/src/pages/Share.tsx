@@ -263,7 +263,11 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
           />
         )}
       </div>
-      <div className="relative overflow-hidden rounded-base border-2 border-border shadow-shadow">
+      {/* hidden from screen readers: the same photos are listed below it */}
+      <div
+        aria-hidden="true"
+        className="relative overflow-hidden rounded-base border-2 border-border shadow-shadow"
+      >
         <CoverMosaic photos={cover} large />
         {gallery.monetized && free.length > 0 && (
           <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
