@@ -5,11 +5,17 @@ import { formatDay, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Album } from '@/types/storefront'
 
-const chip =
+export const chip =
   'rounded-base border-2 border-border px-2 text-xs font-heading tracking-wider text-black uppercase'
 
 /** Says whether the photos of an album are free or monetized. */
-function Kind({ album, className }: { album: Album; className?: string }) {
+export function Kind({
+  album,
+  className,
+}: {
+  album: Pick<Album, 'monetized'>
+  className?: string
+}) {
   return (
     <span
       className={cn(

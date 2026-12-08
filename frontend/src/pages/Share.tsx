@@ -1,21 +1,53 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getGallery, photoDownloadUrl, zipUrl } from '@/api/gallery'
+import { chip, Kind } from '@/components/AlbumCard'
 import { ColourLamp } from '@/components/ColourLamp'
 import { ColourRain } from '@/components/ColourRain'
 import { ColourWave } from '@/components/ColourWave'
+import { CoverMosaic } from '@/components/CoverMosaic'
 import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
+import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
-import { plural } from '@/lib/format'
+import { formatDay, plural } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import type { Gallery as GalleryData } from '@/types/gallery'
 import type { GalleryPhoto } from '@/types/photo'
 
+/** the rows of photos of a link: taller than in the admin */
+const ROW = 'h-65'
+
 /**
- * Page behind a share link: browse its photos, pick among the free ones,
- * download them. On a monetized link the free ones are its samples, shown
- * apart from the rest, which come watermarked.
+ * Downloads photos of a link: a single one as the plain image file, several
+ * as a ZIP, through a normal form post the backend answers with it.
+ */
+function download(token: string, photoIds: string[]) {
+  if (photoIds.length === 1) {
+    location.assign(photoDownloadUrl(token, photoIds[0]))
+    return
+  }
+  const form = document.createElement('form')
+  form.method = 'post'
+  form.action = zipUrl(token)
+  for (const photoId of photoIds) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = 'ids'
+    input.value = photoId
+    form.append(input)
+  }
+  document.body.append(form)
+  form.submit()
+  form.remove()
+}
+
+/**
+ * Page behind a share link: its cover and basics on top, then its photos to
+ * browse, pick among the free ones and download. On a monetized link the
+ * free ones are its samples, shown apart from the rest, which come
+ * watermarked.
  */
 export function Share() {
   const { token } = useParams() as { token: string }
@@ -67,35 +99,21 @@ export function Share() {
     setSelectedIds(allSelected ? new Set() : new Set(free.map(({ id }) => id)))
   }
 
-  function handleDownload(event: FormEvent) {
-    // several photos go on as a normal form post that answers with a ZIP,
-    // a single one is fetched as the plain image file instead
-    if (selectedIds.size !== 1) return
-    event.preventDefault()
-    const [photoId] = selectedIds
-    location.assign(photoDownloadUrl(token, photoId))
-  }
-
   const downloads = (
-    <form
-      method="post"
-      action={zipUrl(token)}
-      onSubmit={handleDownload}
-      className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow"
-    >
-      {[...selectedIds].map((photoId) => (
-        <input key={photoId} type="hidden" name="ids" value={photoId} />
-      ))}
-      <Button type="button" variant="neutral" onClick={toggleAll}>
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow">
+      <Button variant="neutral" onClick={toggleAll}>
         {allSelected ? 'Clear selection' : 'Select all'}
       </Button>
-      <Button type="submit" disabled={selectedIds.size === 0}>
+      <Button
+        disabled={selectedIds.size === 0}
+        onClick={() => download(token, [...selectedIds])}
+      >
         Download selected ({selectedIds.size})
       </Button>
       <span className="text-sm">
         Tick the photos you want, or click one to see it bigger
       </span>
-    </form>
+    </div>
   )
   // the free photos, under what picks and downloads them
   const freePhotos = (
@@ -106,30 +124,27 @@ export function Share() {
         onOpen={setOpenIndex}
         selection={selection}
         frame={frame}
+        rowHeight={ROW}
       />
     </>
   )
 
   return (
     <Page>
-      <header>
-        <h1 className="text-3xl">{gallery.name}</h1>
-        <p>
-          {gallery.photos.length} photos
-          {gallery.monetized &&
-            free.length > 0 &&
-            ` · ${plural(free.length, 'free sample')}`}
-          {gallery.expires_at &&
-            ` · available until ${new Date(gallery.expires_at).toLocaleString()}`}
-        </p>
-      </header>
+      <Head
+        gallery={gallery}
+        free={free}
+        marked={marked}
+        onDownloadFree={() =>
+          download(
+            token,
+            free.map(({ id }) => id),
+          )
+        }
+      />
 
       {gallery.monetized ? (
         <>
-          {marked.length > 0 && (
-            <Explained preview={marked[0]} sample={free[0]} photos={marked} />
-          )}
-
           {free.length > 0 && (
             <section className="flex flex-col gap-4">
               <div>
@@ -158,6 +173,7 @@ export function Share() {
                 overlay={(photo) =>
                   photo.tint && <ColourRain tint={photo.tint} />
                 }
+                rowHeight={ROW}
               />
             </section>
           )}
@@ -196,6 +212,64 @@ export function Share() {
   )
 }
 
+interface HeadProps {
+  gallery: GalleryData
+  /** the photos that can be downloaded */
+  free: GalleryPhoto[]
+  /** the watermarked photos of a monetized link */
+  marked: GalleryPhoto[]
+  onDownloadFree: () => void
+}
+
+/**
+ * The top of the page of a link, as the latest event of the home page: its
+ * basics and a button for every free photo beside its cover.
+ */
+function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
+  const cover = gallery.photos.filter((photo) =>
+    gallery.cover_ids.includes(photo.id),
+  )
+  const details = [
+    gallery.event_date && formatDay(gallery.event_date),
+    gallery.place,
+  ].filter(Boolean)
+  return (
+    // the cover takes 65% of the width, and its height follows from that
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_65%]">
+      <div className="flex flex-col justify-center gap-4 rounded-base border-2 border-border bg-secondary-background p-7 shadow-shadow">
+        <Kind album={gallery} className="self-start" />
+        <h1 className="text-5xl leading-none break-words">{gallery.name}</h1>
+        {details.length > 0 && <p>{details.join(' · ')}</p>}
+        <p>
+          {gallery.monetized
+            ? `${plural(gallery.photos.length, 'photo')} · ${plural(free.length, 'free sample')}`
+            : `${plural(gallery.photos.length, 'photo')}, full size, yours to keep`}
+          {gallery.expires_at &&
+            ` · available until ${new Date(gallery.expires_at).toLocaleString()}`}
+        </p>
+        {free.length > 0 && (
+          <Button className="self-start" onClick={onDownloadFree}>
+            {gallery.monetized
+              ? `Download the ${plural(free.length, 'sample')}`
+              : `Download all (${free.length})`}
+          </Button>
+        )}
+        {marked.length > 0 && (
+          <Explained preview={marked[0]} sample={free[0]} photos={marked} />
+        )}
+      </div>
+      <div className="relative overflow-hidden rounded-base border-2 border-border shadow-shadow">
+        <CoverMosaic photos={cover} large />
+        {gallery.monetized && free.length > 0 && (
+          <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
+            {plural(free.length, 'free sample')}
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
+
 interface ExplainedProps {
   /** one of the watermarked photos, to show what a preview looks like */
   preview: GalleryPhoto
@@ -215,9 +289,9 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
       ? photo
       : largest,
   )
-  const example = 'w-36 shrink-0 rounded-base border-2 border-border'
+  const example = 'w-28 shrink-0 rounded-base border-2 border-border'
   return (
-    <section className="grid items-center gap-5 rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+    <div className="flex flex-col gap-2 border-t-2 border-border pt-4">
       <figure className="flex items-center gap-4">
         <img src={preview.thumb_url} alt="" className={example} />
         <figcaption className="text-sm">
@@ -227,9 +301,9 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
       </figure>
       <span
         aria-hidden="true"
-        className="hidden text-3xl font-heading md:block"
+        className="w-28 text-center text-2xl font-heading"
       >
-        →
+        ↓
       </span>
       <figure className="flex items-center gap-4">
         {sample && <img src={sample.thumb_url} alt="" className={example} />}
@@ -239,7 +313,7 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
           colour, with no mark
         </figcaption>
       </figure>
-    </section>
+    </div>
   )
 }
 
@@ -247,8 +321,9 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
 function Page({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
+      <TopBar />
       {/* three quarters of the window on a wide screen, all of it on a narrow one */}
-      <main className="mx-auto flex flex-col gap-6 p-6 lg:w-3/4">
+      <main className="mx-auto flex flex-col gap-8 p-6 lg:w-3/4">
         {children}
       </main>
     </div>

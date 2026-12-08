@@ -6,7 +6,13 @@ export interface Gallery {
   name: string
   /** ISO 8601 timestamp, or null when the link never expires */
   expires_at: string | null
+  /** day of the event, YYYY-MM-DD, or null */
+  event_date: string | null
+  /** where the event took place, possibly empty */
+  place: string
   /** true when the photos are watermarked and cannot be downloaded */
   monetized: boolean
   photos: GalleryPhoto[]
+  /** the photos that stand for the link: its cover, or its first photos without one */
+  cover_ids: string[]
 }
