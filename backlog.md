@@ -31,3 +31,5 @@ moves it there.
 - More than one announcement of a coming event at a time.
 - A ready-made picture of an announcement for a story on social networks,
   with the link to go with it.
+- A photo deleted in the seconds between a purchase being opened and its ZIP
+  being made is left out of the ZIP, though it was paid for.
