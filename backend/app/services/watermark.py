@@ -70,20 +70,29 @@ def _layer(size: tuple[int, int], rng: random.Random) -> Image.Image:
     step_x = int(draw.textlength(TEXT, font=font) * 1.3)
     step_y = int(font.size * 2.4)
     alpha = int(255 * OPACITY)
+    stroke = max(1, font.size // 20)
+    # the text is drawn once, on a tile of its own, and the tile is laid
+    # wherever the text goes: drawing it anew at each place costs far more.
+    # Tiles never overlap, so laying them is the same as drawing each one
+    left, top, right, bottom = draw.textbbox(
+        (0, 0), TEXT, font=font, stroke_width=stroke
+    )
+    tile = Image.new("RGBA", (right - left, bottom - top))
+    ImageDraw.Draw(tile).text(
+        (-left, -top),
+        TEXT,
+        font=font,
+        fill=(255, 255, 255, alpha),
+        # dark outline: the mark shows on light and on dark areas
+        stroke_width=stroke,
+        stroke_fill=(0, 0, 0, alpha),
+    )
     start = rng.randrange(step_x)
     for row, y in enumerate(range(0, side, step_y)):
         # every other row is shifted half a step, like bricks
         shift = start + (row % 2) * step_x // 2
         for x in range(-2 * step_x, side, step_x):
-            draw.text(
-                (x + shift, y),
-                TEXT,
-                font=font,
-                fill=(255, 255, 255, alpha),
-                # dark outline: the mark shows on light and on dark areas
-                stroke_width=max(1, font.size // 20),
-                stroke_fill=(0, 0, 0, alpha),
-            )
+            layer.paste(tile, (x + shift + left, y + top))
     layer = layer.rotate(rng.uniform(-38, -22), resample=Image.Resampling.BICUBIC)
     layer = _warp(layer, rng)
     left = (side - width) // 2 + rng.randint(-100, 100)
