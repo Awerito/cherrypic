@@ -18,6 +18,8 @@ export interface OrderStarted {
 /** A purchase as its buyer sees it. */
 export interface Order {
   status: 'pending' | 'paid' | 'rejected' | 'cancelled'
+  /** what the photos were bought from */
+  title: string
   /** in Chilean pesos */
   amount: number
   photo_count: number

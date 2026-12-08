@@ -10,6 +10,7 @@ import { FolderLink } from '@/pages/FolderLink'
 import { Folders } from '@/pages/Folders'
 import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
+import { Order } from '@/pages/Order'
 import { Share } from '@/pages/Share'
 
 // a router built this way, and only this way, lets a page hold a navigation
@@ -20,6 +21,7 @@ const router = createBrowserRouter(
       {/* public */}
       <Route path="/" element={<Home />} />
       <Route path="/s/:token" element={<Share />} />
+      <Route path="/orders/:token" element={<Order />} />
       <Route path="/login" element={<Login />} />
       {/* every route nested here requires an admin session */}
       <Route path="/admin" element={<AdminLayout />}>

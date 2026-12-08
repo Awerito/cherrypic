@@ -253,3 +253,36 @@ test('the cart buys 4 photos at least, and sends the buyer to Flow', async ({
   expect(asked?.email).toBe('buyer@cherrypic.cl')
   expect(asked?.key.length).toBeGreaterThanOrEqual(16)
 })
+
+test('the page of a purchase follows its payment until the photos download', async ({
+  visitor,
+}) => {
+  // the purchase as the backend tells it: waiting for Flow the first time it
+  // is asked, paid and with its ZIP ready from then on
+  let asked = 0
+  await visitor.route('**/api/orders/order-token', (route) => {
+    asked += 1
+    const order = { title: 'summer', amount: 400, photo_count: 4 }
+    return route.fulfill({
+      json:
+        asked === 1
+          ? { ...order, status: 'pending', download_url: null }
+          : {
+              ...order,
+              status: 'paid',
+              download_url: 'https://storage.test/orders/order-token.zip',
+            },
+    })
+  })
+
+  await visitor.goto('/orders/order-token')
+
+  await expect(visitor.getByText('Waiting for Flow')).toBeVisible()
+  await expect(visitor.getByText('Paid', { exact: true })).toBeVisible()
+  await expect(
+    visitor.getByRole('heading', { name: '4 photos of summer' }),
+  ).toBeVisible()
+  await expect(
+    visitor.getByRole('link', { name: 'Download the 4 photos' }),
+  ).toHaveAttribute('href', 'https://storage.test/orders/order-token.zip')
+})
