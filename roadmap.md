@@ -41,4 +41,6 @@ What the storefront still owes before it is closed:
    - the admin gets a panel of purchases
    - the payment provider and the prices are still to be chosen
 4. Narrow screens and phones, for every page. The web comes first: this
-   waits until the milestones before it are done.
+   waits until the milestones before it are done. Known so far: about
+   1100 px wide, the card of a link page grows taller than its cover, and
+   the cover box stretches with nothing under its photos.
