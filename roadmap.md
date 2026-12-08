@@ -28,29 +28,47 @@ What the storefront still owes before it is closed:
   beside "Copy link", the page a visitor gets in a tab of its own. The
   owner has not seen it on UAT yet.
 
+## Now: purchases, end to end
+
+Handed over only once a visitor can buy from start to end. How it works is
+in the README, under Payments.
+
+Done, and paid once in the Flow sandbox from the app, 18 photos:
+
+- the cart: a tick on each photo of a monetized album puts it in the cart,
+  in the top bar; its drawer shows the photos, the discount meter and the
+  total. Buy asks for an email and sends the buyer to Flow
+- the pay flow through Flow, with its sandbox locally and on UAT. One
+  purchase is one order, however many times it is asked for
+- prices, one setting for the whole site: a price per photo, and a
+  discount, as a percentage, on every photo of a purchase of at least a
+  number of them. 100 CLP a photo and 10% off from 20 photos to start. A
+  purchase is of 4 photos at least: Flow takes no payment under 350 CLP,
+  so the backend refuses prices that let 4 photos, or the fewest photos
+  that get the discount, come under it
+- the ZIP of a purchase is made while the buyer pays, and kept apart once
+  paid, so deleting a photo or a folder never breaks what was paid for
+- the page of an order, `/orders/<token>`: how the payment stands, followed
+  until it settles, and the download once paid. It tells the buyer to keep
+  its address
+
+Left, in this order:
+
+- the three suites, not run since the cart. The new end-to-end tests of the
+  cart and of the page of an order have never run
+- UAT: Dokploy needs `FLOW_API_URL`, `FLOW_API_KEY`, `FLOW_SECRET_KEY` and
+  an `https` `APP_ORIGIN` before the push, or the backend does not start.
+  The owner sets them
+- email, built once for every message the app will send. The first is the
+  buyer's link to the page of their order. The provider is not chosen yet
+- the admin form for the prices: the API exists, the screen does not
+- the admin gets a panel of purchases
+
 ## Next
 
-1. Purchases, end to end. Its shape is settled in conversation first. Built
-   in this order, and handed over only once a visitor can buy from start to
-   end:
-   - a cart: a visitor picks photos of a monetized album, and pays for those
-     alone
-   - the pay flow, through Flow (flow.cl). Its sandbox serves local
-     development and UAT
-   - prices, one setting for the whole site: a price per photo, and a
-     discount, as a percentage, on every photo of a purchase of at least a
-     number of them. 100 CLP a photo and 10% off from 20 photos to start.
-     The admin changes the three. A purchase is of 4 photos at least: Flow
-     takes no payment under 350 CLP, so the admin cannot save prices that
-     let 4 photos, or the fewest photos that get the discount, come under it
-   - email, built once for every message the app will send. The first is
-     the buyer's permanent download link
-   - bought photos are kept apart, so deleting a photo or a folder never
-     breaks what was paid for
-   - the admin gets a panel of purchases
-2. Narrow screens and phones, for every page. The web comes first: this
+1. Narrow screens and phones, for every page. The web comes first: this
    waits until the milestones before it are done. Known so far: about
    1100 px wide, the card of a link page grows taller than its cover, and
    the cover box stretches with nothing under its photos.
-3. The page for an address that leads nowhere, last. The owner has ideas
+2. The page for an address that leads nowhere, last. The owner has ideas
    for it, to be talked over before anything is drawn.
