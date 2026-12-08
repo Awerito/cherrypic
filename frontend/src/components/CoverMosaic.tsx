@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { firstRowCount, PLACES, placeFor, sharesOneRow } from '@/lib/mosaic'
 import { cn } from '@/lib/utils'
-import type { GalleryPhoto } from '@/types/photo'
+import type { CoverPhoto } from '@/types/folder'
+
+/** a photo of a cover: a preview too where the cover is shown large */
+type MosaicPhoto = CoverPhoto & { preview_url?: string }
 
 /** a cover changes one of its photos every this long on average, in milliseconds */
 const EVERY = 2500
@@ -10,17 +13,17 @@ const EVERY = 2500
 interface Place {
   /** its shape, that of the first photo it held: it never changes */
   ratio: number
-  photo: GalleryPhoto
+  photo: MosaicPhoto
   /** the photo it held before, kept under the new one while that fades in */
-  leaving: GalleryPhoto | null
+  leaving: MosaicPhoto | null
 }
 
-const ratioOf = (photo: GalleryPhoto) => photo.width / photo.height
+const ratioOf = (photo: MosaicPhoto) => photo.width / photo.height
 const below = (count: number) => Math.floor(Math.random() * count)
 
 interface CoverMosaicProps {
   /** the photos that stand for an album */
-  photos: GalleryPhoto[]
+  photos: MosaicPhoto[]
   /**
    * True where the cover is shown large: the previews of its photos are
    * used instead of their thumbnails.
@@ -85,8 +88,8 @@ export function CoverMosaic({ photos, large = false }: CoverMosaicProps) {
   const rows = [indexes.slice(0, split), indexes.slice(split)].filter(
     (row) => row.length > 0,
   )
-  const source = (photo: GalleryPhoto) =>
-    large ? photo.preview_url : photo.thumb_url
+  const source = (photo: MosaicPhoto) =>
+    large && photo.preview_url ? photo.preview_url : photo.thumb_url
 
   return (
     // sizes inside are in cqw, hundredths of the width of this box: two rows
@@ -116,7 +119,7 @@ export function CoverMosaic({ photos, large = false }: CoverMosaicProps) {
                   <img
                     key={place.photo.id}
                     src={source(place.photo)}
-                    alt={place.photo.filename}
+                    alt=""
                     className={cn(
                       'absolute inset-0 size-full object-cover',
                       place.leaving && 'animate-cover-in',

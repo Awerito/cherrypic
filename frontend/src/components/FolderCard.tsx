@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
+import { CoverMosaic } from '@/components/CoverMosaic'
 import { HomeBookmark } from '@/components/HomeBookmark'
 import { UploadLine } from '@/components/UploadLine'
 import { isRunning, type Upload } from '@/hooks/useUploads'
 import { formatDate, plural } from '@/lib/format'
+import { PLACES } from '@/lib/mosaic'
 import type { CoverPhoto, Folder } from '@/types/folder'
 import type { Share } from '@/types/share'
 
-/** photos a card shows at most */
-const COVER_PHOTOS = 6
 /** share links the detail panel spells out before summing up the rest */
 const LISTED_SHARES = 3
 
@@ -18,7 +18,8 @@ const LISTED_SHARES = 3
 function coverPhotos(folder: Folder, upload?: Upload): CoverPhoto[] {
   const known = new Set(folder.cover.map(({ id }) => id))
   const fresh = (upload?.photos ?? []).filter(({ id }) => !known.has(id))
-  return [...folder.cover, ...fresh].slice(0, COVER_PHOTOS)
+  // no more than the places of a cover: the rest would take turns in them
+  return [...folder.cover, ...fresh].slice(0, PLACES)
 }
 
 const describeShare = (share: Share) =>
@@ -49,8 +50,6 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
       ? 'no links'
       : plural(folder.shares.length, 'link')
   const cover = coverPhotos(folder, upload)
-  // one or two photos cannot fill two rows: they share a single tall one
-  const rowHeight = cover.length <= 2 ? 'h-full' : 'h-[5.4rem]'
 
   return (
     <Link
@@ -60,24 +59,8 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
       className="group block"
     >
       <div className="relative overflow-hidden rounded-base border-2 border-border bg-border shadow-shadow">
-        {/* same mosaic as inside the folder, cut to two rows of 5.4rem with
-            a 2px gap: rows of one height, each photo in its own proportions */}
-        <ul className="flex h-[calc(10.8rem+2px)] flex-wrap gap-0.5 overflow-hidden">
-          {cover.map((photo) => (
-            <li
-              key={photo.id}
-              className={`${rowHeight} grow`}
-              style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
-            >
-              <img
-                src={photo.thumb_url}
-                alt=""
-                loading="lazy"
-                className="size-full object-cover"
-              />
-            </li>
-          ))}
-        </ul>
+        {/* drawn afresh as an upload brings in photos */}
+        <CoverMosaic key={cover.map(({ id }) => id).join()} photos={cover} />
 
         {folder.shares.some((share) => share.on_home) && <HomeBookmark />}
 
