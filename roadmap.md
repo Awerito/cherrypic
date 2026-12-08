@@ -24,9 +24,6 @@ What the storefront still owes before it is closed:
   nobody looked at them in the real app next to the prototype.
 - The page of a link was redone: the head of the latest event of the home
   page on top, then its photos. The owner has not seen it on UAT yet.
-- A browser may keep showing the previous version of the app after a deploy
-  until a forced reload. `frontend/nginx.conf.template` does not make
-  `index.html` be asked for again on each visit. Not confirmed as the cause.
 
 ## Next
 
