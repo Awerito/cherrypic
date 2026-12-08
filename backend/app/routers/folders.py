@@ -17,6 +17,11 @@ async def create_folder(body: FolderCreate) -> FolderOut:
 
 @router.get("/folders")
 async def list_folders() -> list[FolderOut]:
+    """List the folders, once what interrupted uploads left is cleared.
+
+    Only the admin ever sees those leftovers, and here is where they would.
+    """
+    await folders.sweep_abandoned()
     every = await folders.list_all()
     return await asyncio.gather(*(folders.to_out(folder) for folder in every))
 
