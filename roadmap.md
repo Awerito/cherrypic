@@ -54,8 +54,11 @@ Done, and paid once in the Flow sandbox from the app, 18 photos:
 
 Left, in this order:
 
-- the three suites, not run since the cart. The new end-to-end tests of the
-  cart and of the page of an order have never run
+- the backend and frontend suites, not run since the title of an order was
+  added. The end-to-end suite passes but for one test that fails now and
+  then, "the cart buys 4 photos at least": once in three runs of the suite
+  it clicked "Pay" and stayed on the page of the link. Run alone ten times,
+  it passed every time. Its cause is not known yet
 - UAT: Dokploy needs `FLOW_API_URL`, `FLOW_API_KEY`, `FLOW_SECRET_KEY` and
   an `https` `APP_ORIGIN` before the push, or the backend does not start.
   The owner sets them
