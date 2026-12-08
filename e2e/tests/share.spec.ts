@@ -137,6 +137,23 @@ test('a visitor downloads a single photo as the photo itself', async ({
   expect((await saved).suggestedFilename()).toBe('b.jpg')
 })
 
+test('shift-clicking a tick ticks every photo from the one ticked before', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  await visitor.goto(await shareLink(admin, summer))
+
+  await visitor.getByRole('checkbox', { name: 'Select a.jpg' }).click()
+  await visitor
+    .getByRole('checkbox', { name: 'Select c.jpg' })
+    .click({ modifiers: ['Shift'] })
+
+  await expect(
+    visitor.getByRole('button', { name: 'Download selected (3)' }),
+  ).toBeVisible()
+})
+
 test('a visitor downloads every photo of a link at once', async ({
   admin,
   summer,

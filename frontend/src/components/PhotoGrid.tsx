@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
+import { rangeToToggle } from '@/lib/selection'
 import { cn } from '@/lib/utils'
 import type { Photo } from '@/types/photo'
 
@@ -49,6 +50,27 @@ export function PhotoGrid<P extends Photo>({
   corner,
   rowHeight = 'h-48',
 }: PhotoGridProps<P>) {
+  // the position ticked last, where a shift-click's range starts
+  const lastTicked = useRef<number | null>(null)
+  // whether shift was held as the tick being made was pressed
+  const shifted = useRef(false)
+
+  function tick(index: number) {
+    if (!selection) return
+    const from = shifted.current ? lastTicked.current : null
+    const toggled =
+      from === null
+        ? [photos[index].id]
+        : rangeToToggle(
+            photos.map(({ id }) => id),
+            selection.selectedIds,
+            from,
+            index,
+          )
+    toggled.forEach(selection.onToggle)
+    lastTicked.current = index
+  }
+
   return (
     // the ::after element soaks up the free space of the last row, which
     // would otherwise stretch its few photos across the full width
@@ -87,7 +109,10 @@ export function PhotoGrid<P extends Photo>({
               <Checkbox
                 aria-label={`Select ${photo.filename}`}
                 checked={selection.selectedIds.has(photo.id)}
-                onCheckedChange={() => selection.onToggle(photo.id)}
+                // shift is read as the press starts: the change comes after
+                onPointerDown={(event) => (shifted.current = event.shiftKey)}
+                onKeyDown={(event) => (shifted.current = event.shiftKey)}
+                onCheckedChange={() => tick(index)}
                 className="absolute top-2 left-2 size-7 cursor-pointer bg-secondary-background"
               />
             )}
