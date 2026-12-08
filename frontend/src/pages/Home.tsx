@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getStorefront } from '@/api/storefront'
 import { AlbumCard, LatestEvent } from '@/components/AlbumCard'
 import { ComingEvent } from '@/components/ComingEvent'
+import { TopBar } from '@/components/TopBar'
 import type { Storefront } from '@/types/storefront'
 
 /**
@@ -22,9 +23,7 @@ export function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b-2 border-border bg-secondary-background px-6 py-4">
-        <h1 className="text-2xl">cherrypic</h1>
-      </header>
+      <TopBar />
       {/* three quarters of the window on a wide screen, all of it on a narrow one */}
       <main className="mx-auto flex flex-col gap-10 p-6 lg:w-3/4">
         {announcement && <ComingEvent announcement={announcement} />}
