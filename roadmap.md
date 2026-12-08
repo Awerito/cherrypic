@@ -24,23 +24,27 @@ What the storefront still owes before it is closed:
   nobody looked at them in the real app next to the prototype.
 - The page of a link was redone: the head of the latest event of the home
   page on top, then its photos. The owner has not seen it on UAT yet.
+- Seeing as the client: the page of a link in the admin has "Open link",
+  beside "Copy link", the page a visitor gets in a tab of its own. The
+  owner has not seen it on UAT yet.
 
 ## Next
 
-1. Seeing as the client. The page of a link in the admin has "Open link",
-   beside "Copy link": the page a visitor gets, in a tab of its own. Built,
-   waiting for the owner on UAT.
-2. The page for an address that leads nowhere. The owner has ideas for it,
-   to be talked over before anything is drawn.
-3. Purchases. It starts when the owner says so, and its shape is settled in
-   conversation first. What is known so far:
-   - a visitor picks photos of a monetized album and pays for those alone
-   - the buyer gets a permanent download link by email
+1. Purchases, end to end. Its shape is settled in conversation first. Built
+   in this order, and handed over only once a visitor can buy from start to
+   end:
+   - a cart: a visitor picks photos of a monetized album, and pays for those
+     alone
+   - the pay flow, with a payment provider still to be chosen, as the
+     prices
+   - email, built once for every message the app will send. The first is
+     the buyer's permanent download link
    - bought photos are kept apart, so deleting a photo or a folder never
      breaks what was paid for
    - the admin gets a panel of purchases
-   - the payment provider and the prices are still to be chosen
-4. Narrow screens and phones, for every page. The web comes first: this
+2. Narrow screens and phones, for every page. The web comes first: this
    waits until the milestones before it are done. Known so far: about
    1100 px wide, the card of a link page grows taller than its cover, and
    the cover box stretches with nothing under its photos.
+3. The page for an address that leads nowhere, last. The owner has ideas
+   for it, to be talked over before anything is drawn.
