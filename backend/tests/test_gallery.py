@@ -52,6 +52,18 @@ async def test_a_link_goes_by_its_title_when_it_has_one(visitor, summer, create_
     assert gallery["name"] == "Final sub 15"
 
 
+async def test_a_monetized_link_tells_what_its_photos_cost(
+    admin, visitor, summer, create_share
+):
+    prices = {"price_per_photo": 150, "discount_from": 10, "discount_percent": 20}
+    await admin.put("/prices", json=prices)
+    monetized = await create_share(summer["id"], monetized=True)
+    free = await create_share(summer["id"])
+
+    assert (await visitor.get(f"/s/{monetized['token']}")).json()["prices"] == prices
+    assert (await visitor.get(f"/s/{free['token']}")).json()["prices"] is None
+
+
 async def test_a_link_tells_its_day_place_and_cover(visitor, summer, create_share):
     cover = summer["photos"]["c.jpg"]["id"]
     share = await create_share(

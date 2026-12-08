@@ -12,6 +12,7 @@ from pydantic import (
 
 from app.core import clock
 from app.schemas.photos import GalleryPhoto
+from app.schemas.prices import Prices
 
 # trimmed, and free to stay empty
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
@@ -94,3 +95,5 @@ class GalleryOut(BaseModel):
     # on a monetized link with samples, the watermarked thumbnail of its
     # first sample: what a preview looks like, beside the sample itself
     marked_sample_url: str | None
+    # on a monetized link, what its photos cost: the cart counts with them
+    prices: Prices | None

@@ -11,7 +11,16 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from app.routers.ids import object_id
 from app.schemas.orders import OrderIn, OrderStarted
 from app.schemas.shares import GalleryOut
-from app.services import folders, orders, photos, pricing, shares, storage, zipper
+from app.services import (
+    folders,
+    orders,
+    photos,
+    prices,
+    pricing,
+    shares,
+    storage,
+    zipper,
+)
 
 # seconds a single-photo download URL stays valid: used right away by a redirect
 DOWNLOAD_URL_TTL = 60
@@ -108,6 +117,7 @@ async def get_gallery(access: Granted, response: Response) -> GalleryOut:
         ],
         cover_ids=[str(photo_id) for photo_id in access.cover_ids],
         marked_sample_url=marked_sample_url,
+        prices=access.monetized and prices.to_out(await prices.get()) or None,
     )
 
 
