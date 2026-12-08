@@ -27,6 +27,8 @@ class OrderOut(BaseModel):
     """A purchase as its buyer sees it."""
 
     status: Literal["pending", "paid", "rejected", "cancelled"]
+    # what the photos were bought from: the link's title, or its folder's name
+    title: str
     # in Chilean pesos
     amount: int
     photo_count: int

@@ -29,6 +29,7 @@ making: set[asyncio.Task] = set()
 def to_out(order: dict) -> OrderOut:
     return OrderOut(
         status=order["status"],
+        title=order["title"],
         amount=order["amount"],
         photo_count=len(order["photo_ids"]),
         download_url=order["kept"]

@@ -100,6 +100,7 @@ async def test_a_purchase_of_photos_opens_a_payment_at_flow(visitor, event, fake
     shown = (await visitor.get(f"/orders/{started['token']}")).json()
     assert shown == {
         "status": "pending",
+        "title": "Event",
         "amount": 400,
         "photo_count": 4,
         "download_url": None,
