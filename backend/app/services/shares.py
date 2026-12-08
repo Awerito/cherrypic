@@ -147,6 +147,15 @@ async def get_valid(token: str) -> dict | None:
     return await db.shares.find_one({"token": token} | _not_expired())
 
 
+def free_ids(share: dict) -> list[ObjectId]:
+    """List the photos of a link that a visitor gets as they are.
+
+    All of them, unless the link is monetized: then its cover is the free
+    sample, and nothing else is.
+    """
+    return share["cover_ids"] if share["monetized"] else share["photo_ids"]
+
+
 def lifetime(share: dict) -> int:
     """Seconds that URLs handed out through a share may stay valid.
 

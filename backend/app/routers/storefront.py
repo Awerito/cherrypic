@@ -15,15 +15,13 @@ async def _album(share: dict) -> Album:
     folder = await folders.get(share["folder_id"])
     cover_ids = share["cover_ids"] or share["photo_ids"][:FIRST_PHOTOS]
     cover = await photos.find_ready(share["folder_id"], cover_ids)
-    monetized = share["monetized"]
-    # the cover of a monetized link is its free sample, and nothing else is
-    free_ids = share["cover_ids"] if monetized else share["photo_ids"]
+    free_ids = shares.free_ids(share)
     return Album(
         token=share["token"],
         title=share["title"] or folder["name"],
         event_date=share["event_date"],
         place=share["place"],
-        monetized=monetized,
+        monetized=share["monetized"],
         on_top=share["on_top"],
         photo_count=len(share["photo_ids"]),
         free_count=len(free_ids),

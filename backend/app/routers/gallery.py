@@ -31,12 +31,12 @@ class Access:
     # what the visitor reads as the name of what they see, empty for the name
     # of the folder
     title: str
-    # the photos that stay free when the rest is monetized
+    # the photos the visitor gets as they are
     free_ids: list[ObjectId]
 
     def gives_free(self, photo: dict) -> bool:
         """Tell whether the visitor gets a photo as it is, and may download it."""
-        return not self.monetized or photo["_id"] in self.free_ids
+        return photo["_id"] in self.free_ids
 
     async def visible(self, wanted: list[ObjectId] | None = None) -> list[dict]:
         """List the photos the visitor may see, ordered by filename.
@@ -61,8 +61,7 @@ async def share_access(token: str) -> Access:
         share["photo_ids"],
         share["monetized"],
         share["title"],
-        # the cover of a monetized link is its free sample
-        share["cover_ids"],
+        shares.free_ids(share),
     )
 
 
