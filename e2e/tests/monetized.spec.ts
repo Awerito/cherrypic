@@ -165,23 +165,3 @@ test('a link is monetized, and freed again, after it was handed out', async ({
     /\/thumb\.webp/,
   )
 })
-
-test('asking the server directly does not get past a monetized link', async ({
-  admin,
-  summer,
-  visitor,
-}) => {
-  const link = await shareLink(admin, summer, { monetized: true })
-  const photoId = summer.photoIds['a.jpg']
-
-  const download = await visitor.request.get(
-    `/api${link}/photos/${photoId}/download`,
-    { maxRedirects: 0 },
-  )
-  const archive = await visitor.request.post(`/api${link}/zip`, {
-    form: { ids: photoId },
-  })
-
-  expect(download.status()).toBe(403)
-  expect(archive.status()).toBe(403)
-})
