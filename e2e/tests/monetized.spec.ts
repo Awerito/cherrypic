@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test'
-import { expect, PHOTOS, shareLink, test } from './fixtures'
+import {
+  expect,
+  EXTRA,
+  LARGE,
+  PHOTOS,
+  shareLink,
+  storePhoto,
+  test,
+} from './fixtures'
 
 /** The public path, "/s/<token>", shown on the newest link of the panel. */
 async function newestLink(admin: Page) {
@@ -22,8 +30,13 @@ async function expectMonetized(visitor: Page) {
       )
       .toBe(240)
   }
-  // nothing to pick and nothing to download
-  await expect(visitor.getByRole('checkbox')).toHaveCount(0)
+  // nothing to download: every tick puts a photo in the cart
+  await expect(visitor.getByRole('checkbox', { name: /^Select/ })).toHaveCount(
+    0,
+  )
+  await expect(
+    visitor.getByRole('checkbox', { name: /in the cart$/ }),
+  ).toHaveCount(PHOTOS.length)
   await expect(visitor.getByRole('button', { name: /download/i })).toHaveCount(
     0,
   )
@@ -67,7 +80,10 @@ test('the enlarged photo of a monetized link is the watermarked one', async ({
   await expect
     .poll(() => enlarged.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBe(300)
-  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  // it can be put in the cart, not picked to download
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Put a.jpg in the cart' }),
+  ).toBeVisible()
   // stepping through still works
   await visitor.keyboard.press('ArrowRight')
   // the line under the photo says it is a preview, and how large the
@@ -119,8 +135,10 @@ test('a monetized link gives its cover away as free samples', async ({
   await expect(
     visitor.getByRole('button', { name: 'a.jpg' }).getByRole('img'),
   ).toHaveAttribute('src', /protected-thumb\.webp/)
-  // only the sample can be picked, and it downloads
-  await expect(visitor.getByRole('checkbox')).toHaveCount(1)
+  // only the sample is picked to download, and it downloads
+  await expect(visitor.getByRole('checkbox', { name: /^Select/ })).toHaveCount(
+    1,
+  )
   await visitor.getByRole('checkbox', { name: 'Select b.jpg' }).click()
   const saved = visitor.waitForEvent('download')
   await visitor.getByRole('button', { name: 'Download selected (1)' }).click()
@@ -132,12 +150,16 @@ test('a monetized link gives its cover away as free samples', async ({
   await expect(dialog.locator('figcaption')).toHaveText(
     'b.jpg · 1 / 3 · free sample',
   )
-  await expect(dialog.getByRole('checkbox')).toHaveCount(1)
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Select b.jpg' }),
+  ).toBeVisible()
   await visitor.keyboard.press('ArrowRight')
   await expect(dialog.locator('figcaption')).toHaveText(
     'a.jpg · 2 / 3 · preview · original 300 × 200 px',
   )
-  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Put a.jpg in the cart' }),
+  ).toBeVisible()
 })
 
 test('a link is monetized, and freed again, after it was handed out', async ({
@@ -176,4 +198,58 @@ test('a link is monetized, and freed again, after it was handed out', async ({
     'src',
     /\/thumb\.webp/,
   )
+})
+
+test('the cart buys 4 photos at least, and sends the buyer to Flow', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  // five photos, none of them a free sample
+  await storePhoto(admin, summer, EXTRA)
+  await storePhoto(admin, summer, LARGE)
+  await visitor.goto(await shareLink(admin, summer, { monetized: true }))
+  // Flow is not reached from the suite: the order is answered here, as the
+  // backend would, and the page of Flow stands in as an empty one
+  let asked: { photo_ids: string[]; email: string; key: string } | undefined
+  await visitor.route('**/api/s/*/orders', async (route) => {
+    asked = route.request().postDataJSON()
+    await route.fulfill({
+      json: { token: 'order-token', pay_url: 'https://flow.test/pay?token=x' },
+    })
+  })
+  await visitor.route('https://flow.test/**', (route) =>
+    route.fulfill({ body: 'Flow' }),
+  )
+
+  for (const name of ['a.jpg', 'b.jpg', 'c.jpg']) {
+    await visitor
+      .getByRole('checkbox', { name: `Put ${name} in the cart` })
+      .click()
+  }
+  await visitor.getByRole('button', { name: 'Cart, 3 photos' }).click()
+  await expect(visitor.getByText(/Pick 1 more/)).toBeVisible()
+  await expect(visitor.getByRole('button', { name: 'Buy' })).toBeDisabled()
+  await visitor.getByRole('button', { name: 'Close' }).click()
+
+  await visitor.getByRole('checkbox', { name: 'Put d.jpg in the cart' }).click()
+  await visitor.getByRole('button', { name: 'Cart, 4 photos' }).click()
+  await expect(visitor.getByText('4 photos · $400')).toBeVisible()
+  // a photo taken out of the cart from its drawer
+  await visitor.getByRole('button', { name: 'Take d.jpg out' }).click()
+  await expect(visitor.getByText('3 photos · $300')).toBeVisible()
+  await visitor.getByRole('button', { name: 'Close' }).click()
+  await visitor.getByRole('checkbox', { name: 'Put d.jpg in the cart' }).click()
+  await visitor.getByRole('button', { name: 'Cart, 4 photos' }).click()
+
+  await visitor.getByRole('button', { name: 'Buy' }).click()
+  await visitor
+    .getByLabel('Your email, for the receipt')
+    .fill('buyer@cherrypic.cl')
+  await visitor.getByRole('button', { name: 'Pay $400 at Flow' }).click()
+
+  await expect(visitor).toHaveURL('https://flow.test/pay?token=x')
+  expect(asked?.photo_ids).toHaveLength(4)
+  expect(asked?.email).toBe('buyer@cherrypic.cl')
+  expect(asked?.key.length).toBeGreaterThanOrEqual(16)
 })

@@ -10,15 +10,24 @@ const FRAMES = {
   pointed: 'outline-4 outline-chart-3',
 }
 
+/** What the ticks of a set of photos pick, and how each tick is named. */
+export interface Selection {
+  selectedIds: Set<string>
+  onToggle: (photoId: string) => void
+  /** what a tick does to a photo, read aloud: "Select a.jpg" when not given */
+  label?: (filename: string) => string
+}
+
+/** the name of the tick of a photo */
+export const tickLabel = (selection: Selection, filename: string) =>
+  selection.label?.(filename) ?? `Select ${filename}`
+
 export interface PhotoGridProps<P extends Photo> {
   photos: P[]
   /** called with the position of the photo that was clicked */
   onOpen: (index: number) => void
   /** when given, every photo gets a checkbox to pick it */
-  selection?: {
-    selectedIds: Set<string>
-    onToggle: (photoId: string) => void
-  }
+  selection?: Selection
   /** when given, tells the frame a photo gets, if any */
   frame?: (photoId: string) => keyof typeof FRAMES | undefined
   /** when given, the photos it accepts step back */
@@ -107,7 +116,7 @@ export function PhotoGrid<P extends Photo>({
             </button>
             {selection && (
               <Checkbox
-                aria-label={`Select ${photo.filename}`}
+                aria-label={tickLabel(selection, photo.filename)}
                 checked={selection.selectedIds.has(photo.id)}
                 // shift is read as the press starts: the change comes after
                 onPointerDown={(event) => (shifted.current = event.shiftKey)}

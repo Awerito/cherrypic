@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
+import { tickLabel, type Selection } from '@/components/PhotoGrid'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
@@ -12,10 +13,7 @@ interface LightboxProps<P extends Photo> {
   /** asks to show another photo, or to close when given null */
   onIndex: (index: number | null) => void
   /** when given, the photo on display gets a checkbox to pick it */
-  selection?: {
-    selectedIds: Set<string>
-    onToggle: (photoId: string) => void
-  }
+  selection?: Selection
   /** when given, what it returns is laid over the photo on display */
   overlay?: (photo: P) => ReactNode
   /** when given, what it returns is added to the line under the photo */
@@ -96,7 +94,7 @@ export function Lightbox<P extends Photo>({
 
         {selection && (
           <Checkbox
-            aria-label={`Select ${photo.filename}`}
+            aria-label={tickLabel(selection, photo.filename)}
             checked={selected}
             onCheckedChange={() => selection.onToggle(photo.id)}
             className={cn(

@@ -1,3 +1,4 @@
+import type { Prices } from './order'
 import type { GalleryPhoto } from './photo'
 
 /** What a visitor holding a share link gets to see. */
@@ -20,4 +21,6 @@ export interface Gallery {
    * sample: what a preview looks like, beside the sample itself. Null otherwise
    */
   marked_sample_url: string | null
+  /** on a monetized link, what its photos cost; null on a free one */
+  prices: Prices | null
 }

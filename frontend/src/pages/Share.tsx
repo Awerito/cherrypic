@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getGallery, photoDownloadUrl, zipUrl } from '@/api/gallery'
 import { chip, Kind } from '@/components/AlbumCard'
+import { CartButton, CartDrawer } from '@/components/Cart'
 import { ColourLamp } from '@/components/ColourLamp'
 import { ColourRain } from '@/components/ColourRain'
 import { ColourWave } from '@/components/ColourWave'
@@ -12,6 +13,7 @@ import { PhotoGrid } from '@/components/PhotoGrid'
 import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
 import { formatDay, plural } from '@/lib/format'
+import { pesos } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 import type { Gallery as GalleryData } from '@/types/gallery'
 import type { GalleryPhoto } from '@/types/photo'
@@ -54,6 +56,9 @@ export function Share() {
   const [gallery, setGallery] = useState<GalleryData | null>(null)
   const [unavailable, setUnavailable] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  // the watermarked photos the visitor means to buy
+  const [cartIds, setCartIds] = useState<Set<string>>(new Set())
+  const [cartOpen, setCartOpen] = useState(false)
   // position of the photo open in the lightbox, null while it is closed
   const [openIndex, setOpenIndex] = useState<number | null>(null)
 
@@ -75,13 +80,14 @@ export function Share() {
   }
   if (!gallery) return null
 
-  function toggle(photoId: string) {
-    setSelectedIds((current) => {
-      const next = new Set(current)
-      if (!next.delete(photoId)) next.add(photoId)
-      return next
-    })
+  // flips a photo in or out of a set of them
+  const flip = (photoId: string) => (current: Set<string>) => {
+    const next = new Set(current)
+    if (!next.delete(photoId)) next.add(photoId)
+    return next
   }
+  const toggle = (photoId: string) => setSelectedIds(flip(photoId))
+  const toggleInCart = (photoId: string) => setCartIds(flip(photoId))
 
   // a screen with nothing to hover with has no pointer for the lamp to follow
   const hasMouse = !matchMedia('(hover: none)').matches
@@ -94,13 +100,23 @@ export function Share() {
   const selection = { selectedIds, onToggle: toggle }
   const frame = (photoId: string) =>
     selectedIds.has(photoId) ? ('picked' as const) : undefined
+  // on a monetized link, the ticks of the watermarked photos fill the cart
+  const cart = {
+    selectedIds: cartIds,
+    onToggle: toggleInCart,
+    label: (filename: string) => `Put ${filename} in the cart`,
+  }
+  const inCart = (photoId: string) =>
+    cartIds.has(photoId) ? ('picked' as const) : undefined
+  const prices = gallery.prices
 
   function toggleAll() {
     setSelectedIds(allSelected ? new Set() : new Set(free.map(({ id }) => id)))
   }
 
   const downloads = (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow">
+    // under the top bar, which stays in view as well
+    <div className="sticky top-20 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow">
       <Button variant="neutral" onClick={toggleAll}>
         {allSelected ? 'Clear selection' : 'Select all'}
       </Button>
@@ -130,7 +146,17 @@ export function Share() {
   )
 
   return (
-    <Page>
+    <Page
+      bar={
+        prices && (
+          <CartButton
+            prices={prices}
+            count={cartIds.size}
+            onOpen={() => setCartOpen(true)}
+          />
+        )
+      }
+    >
       <Head
         gallery={gallery}
         free={free}
@@ -159,11 +185,35 @@ export function Share() {
 
           {marked.length > 0 && (
             <section className="flex flex-col gap-4">
-              <h2 className="text-2xl">
-                {free.length > 0
-                  ? `The album · ${marked.length} more`
-                  : 'The album'}
-              </h2>
+              <div>
+                <h2 className="text-2xl">
+                  {free.length > 0
+                    ? `The album · ${marked.length} more`
+                    : 'The album'}
+                </h2>
+                {prices && (
+                  <p className="text-sm">
+                    {pesos(prices.price_per_photo)} each,{' '}
+                    {prices.discount_percent}% off from {prices.discount_from}{' '}
+                    photos. Tick the ones you want to buy
+                  </p>
+                )}
+              </div>
+              <Button
+                variant="neutral"
+                className="self-start"
+                onClick={() =>
+                  setCartIds(
+                    cartIds.size === marked.length
+                      ? new Set()
+                      : new Set(marked.map(({ id }) => id)),
+                  )
+                }
+              >
+                {cartIds.size === marked.length
+                  ? 'Take them all out'
+                  : `Put all ${marked.length} in the cart`}
+              </Button>
               {/* a photo that is not free comes in black and white, with its
                   tint apart: the colour is shown over it, a little at a time */}
               <PhotoGrid
@@ -173,6 +223,8 @@ export function Share() {
                 overlay={(photo) =>
                   photo.tint && <ColourRain tint={photo.tint} />
                 }
+                selection={cart}
+                frame={inCart}
                 rowHeight={ROW}
               />
             </section>
@@ -182,12 +234,24 @@ export function Share() {
         freePhotos
       )}
 
+      {prices && cartOpen && (
+        <CartDrawer
+          token={token}
+          prices={prices}
+          photos={marked.filter(({ id }) => cartIds.has(id))}
+          onRemove={toggleInCart}
+          onEmpty={() => setCartIds(new Set())}
+          onClose={() => setCartOpen(false)}
+        />
+      )}
+
       {openIndex !== null && (
         <Lightbox
           photos={photos}
           index={openIndex}
           onIndex={setOpenIndex}
-          selection={photos[openIndex].free ? selection : undefined}
+          // a sample is picked to download, any other photo to buy
+          selection={photos[openIndex].free ? selection : cart}
           // on a monetized link, what the file on screen is: a sample, or a
           // small preview of an original of this size
           caption={
@@ -326,11 +390,14 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
   )
 }
 
-/** Frame shared by the photos of a link and the notice of a link that is gone. */
-function Page({ children }: { children: ReactNode }) {
+/**
+ * Frame shared by the photos of a link and the notice of a link that is gone.
+ * bar is what goes at the right of the top bar.
+ */
+function Page({ children, bar }: { children: ReactNode; bar?: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <TopBar />
+      <TopBar>{bar}</TopBar>
       {/* three quarters of the window on a wide screen, all of it on a narrow one */}
       <main className="mx-auto flex flex-col gap-8 p-6 lg:w-3/4">
         {children}
