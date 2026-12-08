@@ -131,6 +131,10 @@ test('a revoked link shows nothing the next time it is opened', async ({
   await admin.getByRole('link', { name: 'Open' }).click()
 
   await admin.getByRole('button', { name: 'Revoke link' }).click()
+  await admin
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Revoke link' })
+    .click()
 
   await expect(
     admin.getByText('Nobody else can see this folder yet'),
@@ -142,6 +146,26 @@ test('a revoked link shows nothing the next time it is opened', async ({
     }),
   ).toBeVisible()
   await expect(visitor.getByRole('img')).toHaveCount(0)
+})
+
+test('revoking a link asks first, and cancelling keeps it working', async ({
+  admin,
+  summer,
+  visitor,
+}) => {
+  const link = await shareLink(admin, summer)
+  await admin.goto(summer.path)
+  await admin.getByRole('link', { name: 'Open' }).click()
+
+  await admin.getByRole('button', { name: 'Revoke link' }).click()
+  await admin
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cancel' })
+    .click()
+
+  await expect(admin.getByRole('dialog')).toHaveCount(0)
+  await visitor.goto(link)
+  await expect(visitor.getByRole('img', { name: 'a.jpg' })).toBeVisible()
 })
 
 test('a link that was never handed out shows nothing', async ({ visitor }) => {

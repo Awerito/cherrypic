@@ -52,6 +52,8 @@ export function FolderLink() {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null)
   // true once the draft was kept or the link revoked: leaving loses nothing
   const settled = useRef(false)
+  // true while the admin is asked whether to revoke the link
+  const [revoking, setRevoking] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -170,8 +172,20 @@ export function FolderLink() {
         onChange={setDraft}
         onKeep={handleKeep}
         onLeave={() => navigate(folderPath)}
-        onRevoke={handleRevoke}
+        onRevoke={() => setRevoking(true)}
       />
+
+      {revoking && (
+        <ConfirmDialog
+          title="Revoke this link?"
+          confirmLabel="Revoke link"
+          onConfirm={handleRevoke}
+          onCancel={() => setRevoking(false)}
+        >
+          It stops working at once for everyone who has it, and it leaves the
+          home page. This cannot be undone.
+        </ConfirmDialog>
+      )}
 
       {blocker.state === 'blocked' && (
         <ConfirmDialog
