@@ -83,6 +83,11 @@ class GalleryOut(BaseModel):
 
     name: str
     expires_at: datetime | None
+    event_date: date | None
+    place: str
     # true: the photos are watermarked and cannot be downloaded
     monetized: bool
     photos: list[GalleryPhoto]
+    # the photos that stand for the link: its cover, or its first photos
+    # without one
+    cover_ids: list[str]

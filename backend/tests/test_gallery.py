@@ -52,6 +52,29 @@ async def test_a_link_goes_by_its_title_when_it_has_one(visitor, summer, create_
     assert gallery["name"] == "Final sub 15"
 
 
+async def test_a_link_tells_its_day_place_and_cover(visitor, summer, create_share):
+    cover = summer["photos"]["c.jpg"]["id"]
+    share = await create_share(
+        summer["id"], event_date="2026-11-16", place="Gym", cover_ids=[cover]
+    )
+
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+
+    assert gallery["event_date"] == "2026-11-16"
+    assert gallery["place"] == "Gym"
+    assert gallery["cover_ids"] == [cover]
+
+
+async def test_a_link_without_a_cover_is_stood_for_by_its_first_photos(
+    visitor, summer, create_share
+):
+    share = await create_share(summer["id"])
+
+    gallery = (await visitor.get(f"/s/{share['token']}")).json()
+
+    assert gallery["cover_ids"] == share["photo_ids"][:4]
+
+
 async def test_a_link_does_not_show_photos_added_to_its_folder_later(
     visitor, summer, create_share, store_photo
 ):

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 from urllib.parse import quote
 
@@ -33,6 +33,10 @@ class Access:
     title: str
     # the photos the visitor gets as they are
     free_ids: list[ObjectId]
+    event_date: date | None
+    place: str
+    # the photos that stand for the link
+    cover_ids: list[ObjectId]
 
     def gives_free(self, photo: dict) -> bool:
         """Tell whether the visitor gets a photo as it is, and may download it."""
@@ -62,6 +66,9 @@ async def share_access(token: str) -> Access:
         share["monetized"],
         share["title"],
         shares.free_ids(share),
+        share["event_date"],
+        share["place"],
+        shares.shown_cover_ids(share),
     )
 
 
@@ -81,11 +88,14 @@ async def get_gallery(access: Granted, response: Response) -> GalleryOut:
     return GalleryOut(
         name=access.title or folder["name"],
         expires_at=access.expires_at,
+        event_date=access.event_date,
+        place=access.place,
         monetized=access.monetized,
         photos=[
             photos.to_visitor(photo, access.url_ttl, access.gives_free(photo))
             for photo in ready
         ],
+        cover_ids=[str(photo_id) for photo_id in access.cover_ids],
     )
 
 
