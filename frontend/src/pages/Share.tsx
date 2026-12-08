@@ -255,7 +255,12 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
           </Button>
         )}
         {marked.length > 0 && (
-          <Explained preview={marked[0]} sample={free[0]} photos={marked} />
+          <Explained
+            // the sample itself watermarked, or with no sample any preview
+            preview={gallery.marked_sample_url ?? marked[0].thumb_url}
+            sample={free[0]}
+            photos={marked}
+          />
         )}
       </div>
       <div className="relative overflow-hidden rounded-base border-2 border-border shadow-shadow">
@@ -271,8 +276,8 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
 }
 
 interface ExplainedProps {
-  /** one of the watermarked photos, to show what a preview looks like */
-  preview: GalleryPhoto
+  /** a watermarked thumbnail, to show what a preview looks like */
+  preview: string
   /** one of the free samples, to show what an original looks like, if any */
   sample?: GalleryPhoto
   /** the watermarked photos, to tell how large their originals get */
@@ -293,7 +298,7 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
   return (
     <div className="flex flex-col gap-2 border-t-2 border-border pt-4">
       <figure className="flex items-center gap-4">
-        <img src={preview.thumb_url} alt="" className={example} />
+        <img src={preview} alt="" className={example} />
         <figcaption className="text-sm">
           <b className="block text-base">What you see here</b>A preview: small,
           black and white, watermarked. Its colour shows through as you look

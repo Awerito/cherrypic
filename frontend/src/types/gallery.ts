@@ -15,4 +15,9 @@ export interface Gallery {
   photos: GalleryPhoto[]
   /** the photos that stand for the link: its cover, or its first photos without one */
   cover_ids: string[]
+  /**
+   * On a monetized link with samples, the watermarked thumbnail of its first
+   * sample: what a preview looks like, beside the sample itself. Null otherwise
+   */
+  marked_sample_url: string | null
 }
