@@ -22,11 +22,11 @@ What the storefront still owes before it is closed:
 - The owner tries it on UAT.
 - The home page and the page of an album were checked by the suites only:
   nobody looked at them in the real app next to the prototype.
-- The page of a link was not looked at on a narrow screen.
+- The page of a link was redone: the head of the latest event of the home
+  page on top, then its photos. The owner has not seen it on UAT yet.
 - A browser may keep showing the previous version of the app after a deploy
   until a forced reload. `frontend/nginx.conf.template` does not make
   `index.html` be asked for again on each visit. Not confirmed as the cause.
-- Revoking a link does not ask first.
 
 ## Next
 
@@ -42,3 +42,5 @@ What the storefront still owes before it is closed:
      breaks what was paid for
    - the admin gets a panel of purchases
    - the payment provider and the prices are still to be chosen
+4. Narrow screens and phones, for every page. The web comes first: this
+   waits until the milestones before it are done.
