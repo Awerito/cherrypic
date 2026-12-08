@@ -27,8 +27,9 @@ What the storefront still owes before it is closed:
 
 ## Next
 
-1. Seeing as the client. From the admin, the admin sees a folder or a link
-   the way a visitor would.
+1. Seeing as the client. The page of a link in the admin has "Open link",
+   beside "Copy link": the page a visitor gets, in a tab of its own. Built,
+   waiting for the owner on UAT.
 2. The page for an address that leads nowhere. The owner has ideas for it,
    to be talked over before anything is drawn.
 3. Purchases. It starts when the owner says so, and its shape is settled in
