@@ -61,6 +61,8 @@ test('colour rains on the thumbnails of a monetized link', async ({
   await expect(visitor.locator('li canvas')).toHaveCount(3)
   const over = (name: string) =>
     visitor.getByRole('button', { name }).locator('canvas')
+  // it rains only on what is on screen: the photos are under the head
+  await over('a.jpg').scrollIntoViewIfNeeded()
 
   // a drop lands on each within moments, in the colour of its own photo
   await expect
@@ -85,6 +87,8 @@ test('the rain covers a thumbnail only in part: the photo stays black and white'
   const canvas = visitor
     .getByRole('button', { name: 'a.jpg' })
     .locator('canvas')
+  // it rains only on what is on screen: the photos are under the head
+  await canvas.scrollIntoViewIfNeeded()
 
   // looked at many times over three seconds, it is never all colour
   let most = 0
