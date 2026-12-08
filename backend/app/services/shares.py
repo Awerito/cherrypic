@@ -9,6 +9,9 @@ from app.core.database import db
 from app.schemas.shares import ShareIn, ShareOut
 from app.services import storage
 
+# photos that stand for a link that has no cover
+FIRST_PHOTOS = 4
+
 
 def to_out(share: dict) -> ShareOut:
     return ShareOut(
@@ -145,6 +148,12 @@ async def forget_photos(deleted: list[ObjectId]):
 
 async def get_valid(token: str) -> dict | None:
     return await db.shares.find_one({"token": token} | _not_expired())
+
+
+def shown_cover_ids(share: dict) -> list[ObjectId]:
+    """List the photos that stand for a link: its cover, or its first photos
+    without one."""
+    return share["cover_ids"] or share["photo_ids"][:FIRST_PHOTOS]
 
 
 def free_ids(share: dict) -> list[ObjectId]:

@@ -6,15 +6,11 @@ from app.services import announcements, folders, photos, shares
 # reachable by anyone
 router = APIRouter(prefix="/storefront")
 
-# photos that stand for an album whose link has no cover
-FIRST_PHOTOS = 4
-
 
 async def _album(share: dict) -> Album:
     """Shape a link on the home page as the album anyone sees there."""
     folder = await folders.get(share["folder_id"])
-    cover_ids = share["cover_ids"] or share["photo_ids"][:FIRST_PHOTOS]
-    cover = await photos.find_ready(share["folder_id"], cover_ids)
+    cover = await photos.find_ready(share["folder_id"], shares.shown_cover_ids(share))
     free_ids = shares.free_ids(share)
     return Album(
         token=share["token"],
