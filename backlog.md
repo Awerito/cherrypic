@@ -1,5 +1,9 @@
 # Backlog
 
+Found along the way and left for the end. This is not the route of the
+project: that is `roadmap.md`. Nothing here is worked on until the owner
+moves it there.
+
 - Cache the ZIP of a download. It is built on the fly for every request and
   read again from storage each time.
 - Limit failed login attempts. Nothing slows down guessing the admin password.
