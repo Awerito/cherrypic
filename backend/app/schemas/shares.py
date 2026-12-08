@@ -91,3 +91,6 @@ class GalleryOut(BaseModel):
     # the photos that stand for the link: its cover, or its first photos
     # without one
     cover_ids: list[str]
+    # on a monetized link with samples, the watermarked thumbnail of its
+    # first sample: what a preview looks like, beside the sample itself
+    marked_sample_url: str | None

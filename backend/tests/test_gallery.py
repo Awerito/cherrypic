@@ -313,6 +313,20 @@ async def test_the_cover_of_a_monetized_link_is_shown_as_it_is(
             assert key(photo["id"]) not in response.text
 
 
+async def test_a_monetized_link_shows_its_first_sample_watermarked_too(
+    visitor, summer, create_share
+):
+    sample = summer["photos"]["b.jpg"]["id"]
+    monetized = await create_share(summer["id"], monetized=True, cover_ids=[sample])
+    plain = await create_share(summer["id"], cover_ids=[sample])
+
+    shown = (await visitor.get(f"/s/{monetized['token']}")).json()
+    free = (await visitor.get(f"/s/{plain['token']}")).json()
+
+    assert storage.protected_thumb_key(sample) in shown["marked_sample_url"]
+    assert free["marked_sample_url"] is None
+
+
 async def test_the_cover_of_a_monetized_link_can_be_downloaded(
     visitor, summer, create_share
 ):

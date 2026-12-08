@@ -82,6 +82,12 @@ async def get_gallery(access: Granted, response: Response) -> GalleryOut:
     """Return the photos the visitor was granted."""
     folder = await folders.get(access.folder_id)
     ready = await access.visible()
+    samples = [photo for photo in ready if access.gives_free(photo)]
+    marked_sample_url = (
+        storage.read_url(storage.protected_thumb_key(samples[0]["_id"]), access.url_ttl)
+        if access.monetized and samples
+        else None
+    )
     # never reused by the browser: a reload must stop showing at once a link
     # that was changed, revoked or has expired
     response.headers["Cache-Control"] = "no-store"
@@ -96,6 +102,7 @@ async def get_gallery(access: Granted, response: Response) -> GalleryOut:
             for photo in ready
         ],
         cover_ids=[str(photo_id) for photo_id in access.cover_ids],
+        marked_sample_url=marked_sample_url,
     )
 
 
