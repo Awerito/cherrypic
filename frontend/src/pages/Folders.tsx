@@ -49,7 +49,7 @@ export function Folders() {
     <div className="flex flex-col gap-8">
       <AnnouncementForm />
 
-      <Dropzone directory onImages={handleDirectory}>
+      <Dropzone onImages={handleDirectory}>
         Drop a folder of photos here, or click to choose one
       </Dropzone>
 
