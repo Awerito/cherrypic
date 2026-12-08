@@ -51,6 +51,10 @@ Done, and paid once in the Flow sandbox from the app, 18 photos:
 - the page of an order, `/orders/<token>`: how the payment stands, followed
   until it settles, and the download once paid. It tells the buyer to keep
   its address
+- email, through Gmail with an app password, one function for every
+  message the app will send. The buyer gets the link to the page of their
+  order once, when the photos can be downloaded. Not yet received from a
+  real purchase
 
 Left, in this order:
 
@@ -62,8 +66,6 @@ Left, in this order:
 - UAT: Dokploy needs `FLOW_API_URL`, `FLOW_API_KEY`, `FLOW_SECRET_KEY` and
   an `https` `APP_ORIGIN` before the push, or the backend does not start.
   The owner sets them
-- email, built once for every message the app will send. The first is the
-  buyer's link to the page of their order. The provider is not chosen yet
 - the admin form for the prices: the API exists, the screen does not
 - the admin gets a panel of purchases
 

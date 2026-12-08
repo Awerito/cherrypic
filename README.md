@@ -45,7 +45,8 @@ sandbox; the backend suite answers in place of Flow and never reaches it.
   3. Once paid and made, the ZIP is copied to `orders/`, where nothing
      deletes it. The page of the order hands a download address valid for
      one hour, fresh each time it is opened: that page is the buyer's
-     permanent link.
+     permanent link. The buyer is emailed it then, once, from the Gmail
+     account of the app.
 - Unpaid ZIPs in `pending/` are deleted by a Garage lifecycle rule after a
   day. The backend sets the rule when it starts.
 - Locally, Flow cannot reach `/api/flow/confirmation` and emails an
@@ -73,6 +74,8 @@ of these is missing from its environment:
   `https://www.flow.cl/api` in production
 - `FLOW_API_KEY`, `FLOW_SECRET_KEY`: of the sandbox account on UAT, of the
   real account in production
+- `GMAIL_SENDER_URL`, `GMAIL_APLICATION_PASSWORD`: the Gmail address emails
+  are sent from, and an app password of it
 
 ## Test
 
