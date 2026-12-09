@@ -37,6 +37,9 @@ class PurchaseOut(BaseModel):
     email: str
     created_at: datetime
     paid_at: datetime | None
+    # downloads the ZIP of the photos bought, as its buyer gets it: null until
+    # the order is paid and its ZIP is kept. Valid an hour
+    download_url: str | None
 
 
 class OrderOut(BaseModel):

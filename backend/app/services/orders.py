@@ -26,19 +26,24 @@ DOWNLOAD_URL_TTL = 3600
 making: set[asyncio.Task] = set()
 
 
+def download_url(order: dict) -> str | None:
+    """Where the ZIP of a purchase downloads from, once paid and kept."""
+    if not order["kept"]:
+        return None
+    return storage.download_url(
+        storage.bought_zip_key(order["token"]),
+        f"{order['title']}.zip",
+        DOWNLOAD_URL_TTL,
+    )
+
+
 def to_out(order: dict) -> OrderOut:
     return OrderOut(
         status=order["status"],
         title=order["title"],
         amount=order["amount"],
         photo_count=len(order["photo_ids"]),
-        download_url=order["kept"]
-        and storage.download_url(
-            storage.bought_zip_key(order["token"]),
-            f"{order['title']}.zip",
-            DOWNLOAD_URL_TTL,
-        )
-        or None,
+        download_url=download_url(order),
     )
 
 
@@ -52,6 +57,7 @@ def to_purchase(order: dict) -> PurchaseOut:
         email=order["email"],
         created_at=order["created_at"],
         paid_at=order["paid_at"],
+        download_url=download_url(order),
     )
 
 

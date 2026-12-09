@@ -274,21 +274,25 @@ async def test_the_admin_sees_every_purchase_the_newest_first(
     second = (await order(visitor, event, event["sold"][:5])).json()["token"]
     fake_flow.settle(second, flow.PAID)
     await visitor.get(f"/orders/{second}/return")
+    await zips_made()
 
     listed = (await admin.get("/purchases")).json()
 
     assert [p["token"] for p in listed] == [second, first]
-    assert listed[0] | {"created_at": None, "paid_at": None} == {
+    moments = {"created_at": None, "paid_at": None, "download_url": None}
+    assert listed[0] | moments == {
         "token": second,
         "status": "paid",
         "title": "Event",
         "photo_count": 5,
         "amount": 500,
         "email": BUYER,
-        "created_at": None,
-        "paid_at": None,
+        **moments,
     }
     assert listed[0]["paid_at"] and not listed[1]["paid_at"]
+    # the admin downloads what was paid for, as its buyer does
+    assert storage.bought_zip_key(second) in listed[0]["download_url"]
+    assert listed[1]["download_url"] is None
 
 
 async def test_only_the_admin_sees_the_purchases(visitor):
