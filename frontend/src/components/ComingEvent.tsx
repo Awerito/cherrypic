@@ -1,3 +1,4 @@
+import { sticker } from '@/components/AlbumCard'
 import { coming } from '@/lib/coming'
 import { formatDay } from '@/lib/format'
 import type { Announcement } from '@/types/announcement'
@@ -17,9 +18,7 @@ export function ComingEvent({ announcement }: { announcement: Announcement }) {
   return (
     // the yellow stays the same in the dark theme, so the text stays black
     <section className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-base border-2 border-border bg-chart-3 px-6 py-4 text-black shadow-shadow">
-      <span className="-rotate-3 border-2 border-border bg-chart-2 px-3 py-0.5 text-sm font-heading tracking-wider uppercase">
-        {label}
-      </span>
+      <span className={sticker}>{label}</span>
       <h2 className="text-3xl leading-none">{announcement.name}</h2>
       {details.length > 0 && <span>{details.join(' · ')}</span>}
       {/* pushed to the far end of the band */}

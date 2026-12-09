@@ -9,6 +9,10 @@ import type { Album } from '@/types/storefront'
 export const chip =
   'rounded-base border-2 border-border px-2 text-xs font-heading tracking-wider text-black uppercase'
 
+/** the red tilted label on top of the home page: "Latest event", "In 4 days" */
+export const sticker =
+  '-rotate-3 border-2 border-border bg-chart-2 px-3 py-0.5 text-sm font-heading tracking-wider text-black uppercase'
+
 /** Says whether the photos of an album are free or monetized. */
 export function Kind({
   album,
@@ -66,9 +70,7 @@ export function LatestEvent({ album }: { album: Album }) {
     <EventHead
       card={
         <>
-          <span className="-rotate-3 self-start border-2 border-border bg-chart-2 px-3 py-0.5 text-sm font-heading tracking-wider text-black uppercase">
-            Latest event
-          </span>
+          <span className={cn(sticker, 'self-start')}>Latest event</span>
           <h2 className="text-5xl leading-none break-words">{album.title}</h2>
           {details.length > 0 && <p>{details.join(' · ')}</p>}
           <p className="flex items-center gap-2.5">

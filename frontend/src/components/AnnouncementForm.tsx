@@ -4,10 +4,12 @@ import {
   getAnnouncement,
   removeAnnouncement,
 } from '@/api/announcement'
+import { chip } from '@/components/AlbumCard'
 import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDay } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import type { Announcement } from '@/types/announcement'
 
 /** what the fields hold: a day not chosen yet is an empty string */
@@ -82,9 +84,7 @@ export function AnnouncementForm() {
 
   return (
     <section className="flex min-h-14 items-center gap-3 rounded-base border-2 border-border bg-secondary-background px-3.5 py-2.5 text-sm shadow-shadow">
-      <h2 className="rounded-base border-2 border-border bg-chart-3 px-1.5 text-xs font-heading tracking-wider uppercase">
-        Coming event
-      </h2>
+      <h2 className={cn(chip, 'bg-chart-3')}>Coming event</h2>
       <p className="min-w-0 grow truncate">
         {announced ? (
           <b>
