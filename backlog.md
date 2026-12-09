@@ -34,3 +34,17 @@ moves it there.
 - A photo deleted in the seconds between a purchase being opened and its ZIP
   being made is left out of the ZIP, though it was paid for.
 - A logo for cherrypic.
+- Statistics, beside the purchases of the admin. Record all that can be
+  recorded, so that later features rest on what the site shows: visits to
+  each link and album, and to the home page, by day; purchases are kept
+  already. Questions it should answer:
+  - Do buyers take many photos or few?
+  - Does an album get more visits while it is the latest event than after
+    it is taken off the top?
+  - Does announcing an event 5 days before, or the day before, change its
+    visits?
+  - Does anyone open the home page on their own, without a link handed to
+    them? The owner doubts it, even with social networks: the announcement
+    may only work if it reaches people, as "Tell me when the photos are up"
+    would.
+  Nothing is recorded yet: every day until it is, is lost to the answers.
