@@ -242,11 +242,7 @@ function Checkout({ token, photoIds, amount, onCancel }: CheckoutProps) {
   }
 
   return (
-    <Modal
-      title={`Buy ${plural(photoIds.length, 'photo')}`}
-      onClose={onCancel}
-      className="max-w-md"
-    >
+    <Modal title={`Buy ${plural(photoIds.length, 'photo')}`} onClose={onCancel}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p>
           {pesos(amount)}, paid at Flow. You get the originals: full size, full

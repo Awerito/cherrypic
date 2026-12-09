@@ -21,7 +21,7 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   return (
-    <Modal title={title} onClose={onCancel} className="max-w-md">
+    <Modal title={title} onClose={onCancel}>
       <div>{children}</div>
       <div className="flex justify-end gap-3">
         {/* focus starts on the safe choice */}
