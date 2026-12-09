@@ -267,6 +267,34 @@ async def test_an_order_never_made_shows_nothing(visitor):
     assert told.status_code == 404
 
 
+async def test_the_admin_sees_every_purchase_the_newest_first(
+    admin, visitor, event, fake_flow
+):
+    first = (await order(visitor, event, event["sold"][:4])).json()["token"]
+    second = (await order(visitor, event, event["sold"][:5])).json()["token"]
+    fake_flow.settle(second, flow.PAID)
+    await visitor.get(f"/orders/{second}/return")
+
+    listed = (await admin.get("/purchases")).json()
+
+    assert [p["token"] for p in listed] == [second, first]
+    assert listed[0] | {"created_at": None, "paid_at": None} == {
+        "token": second,
+        "status": "paid",
+        "title": "Event",
+        "photo_count": 5,
+        "amount": 500,
+        "email": BUYER,
+        "created_at": None,
+        "paid_at": None,
+    }
+    assert listed[0]["paid_at"] and not listed[1]["paid_at"]
+
+
+async def test_only_the_admin_sees_the_purchases(visitor):
+    assert (await visitor.get("/purchases")).status_code == 401
+
+
 async def zips_made():
     """Wait for the ZIPs being made in the background, and the emails that
     go once they are kept."""

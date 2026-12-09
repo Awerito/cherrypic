@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -21,6 +22,21 @@ class OrderStarted(BaseModel):
     token: str
     # where the buyer pays, at Flow
     pay_url: str
+
+
+class PurchaseOut(BaseModel):
+    """A purchase as the admin sees it."""
+
+    # the order's own address: /orders/<token>
+    token: str
+    status: Literal["pending", "paid", "rejected", "cancelled"]
+    title: str
+    photo_count: int
+    # in Chilean pesos
+    amount: int
+    email: str
+    created_at: datetime
+    paid_at: datetime | None
 
 
 class OrderOut(BaseModel):

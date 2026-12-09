@@ -13,6 +13,7 @@ from app.routers import (
     orders,
     photos,
     prices,
+    purchases,
     shares,
     storefront,
 )
@@ -45,6 +46,7 @@ for router in (
     announcements.router,
     prices.router,
     orders.router,
+    purchases.router,
     storefront.router,
     gallery.router,
 ):

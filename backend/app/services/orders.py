@@ -8,7 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.core import clock, config, versions
 from app.core.database import db
-from app.schemas.orders import OrderOut
+from app.schemas.orders import OrderOut, PurchaseOut
 from app.services import flow, mail, photos, pricing, prices, storage, zipper
 
 # what an order becomes for each status Flow tells of its payment
@@ -40,6 +40,24 @@ def to_out(order: dict) -> OrderOut:
         )
         or None,
     )
+
+
+def to_purchase(order: dict) -> PurchaseOut:
+    return PurchaseOut(
+        token=order["token"],
+        status=order["status"],
+        title=order["title"],
+        photo_count=len(order["photo_ids"]),
+        amount=order["amount"],
+        email=order["email"],
+        created_at=order["created_at"],
+        paid_at=order["paid_at"],
+    )
+
+
+async def every() -> list[dict]:
+    """Every order, the newest first."""
+    return await db.orders.find().sort("created_at", -1).to_list()
 
 
 async def get(token: str) -> dict | None:
