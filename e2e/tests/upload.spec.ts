@@ -48,11 +48,23 @@ test('logging out sends the admin back to the login page', async ({
   admin,
 }) => {
   await admin.goto('/admin')
-  await admin.getByRole('button', { name: 'Log out' }).click()
+  // seldom needed: it waits under the gear
+  await expect(admin.getByRole('menuitem', { name: 'Log out' })).toBeHidden()
+  await admin.getByRole('button', { name: 'More' }).click()
+  await admin.getByRole('menuitem', { name: 'Log out' }).click()
 
   await expect(admin).toHaveURL('/login')
   await admin.goto('/admin')
   await expect(admin).toHaveURL('/login')
+})
+
+test('the admin opens the home page in a tab of its own', async ({ admin }) => {
+  await admin.goto('/admin')
+
+  const opened = admin.waitForEvent('popup')
+  await admin.getByRole('link', { name: 'Home page' }).click()
+
+  await expect(await opened).toHaveURL('/')
 })
 
 test('photos chosen with "Add photos" join the folder', async ({

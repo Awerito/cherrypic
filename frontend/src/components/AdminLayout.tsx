@@ -1,7 +1,9 @@
+import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useNavigate } from 'react-router'
 import { hasSession, logout } from '@/api/auth'
-import { Button } from '@/components/ui/button'
+import { Menu, MenuItem } from '@/components/Menu'
+import { buttonVariants } from '@/components/ui/button'
 import { UploadsProvider } from '@/components/UploadsProvider'
 import { clearPhotoCache } from '@/lib/photoCache'
 
@@ -43,9 +45,23 @@ export function AdminLayout() {
             className="flex min-w-0 items-baseline gap-2"
           />
         </p>
-        <Button variant="neutral" onClick={handleLogout}>
-          Log out
-        </Button>
+        <div className="flex items-center gap-3">
+          {/* looked at often: how the storefront shows what was just done */}
+          <a
+            href="/"
+            target="_blank"
+            className={buttonVariants({ variant: 'neutral' })}
+          >
+            Home page
+            <ExternalLink />
+          </a>
+          {/* what is seldom needed, out of the way */}
+          <Menu>
+            <MenuItem onClick={handleLogout} className="hover:bg-chart-2">
+              Log out
+            </MenuItem>
+          </Menu>
+        </div>
       </header>
       {/* three quarters of the window on a wide screen, all of it on a narrow one */}
       <main className="mx-auto p-6 lg:w-3/4">
