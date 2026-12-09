@@ -2,6 +2,7 @@ import { ShoppingCart, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '@/api/client'
 import { createOrder } from '@/api/orders'
+import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { plural } from '@/lib/format'
@@ -241,16 +242,12 @@ function Checkout({ token, photoIds, amount, onCancel }: CheckoutProps) {
   }
 
   return (
-    <dialog
-      // a native modal dialog brings the backdrop, focus trap and Esc to cancel
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal()
-      }}
+    <Modal
+      title={`Buy ${plural(photoIds.length, 'photo')}`}
       onClose={onCancel}
-      className="m-auto w-full max-w-md rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow backdrop:bg-overlay"
+      className="max-w-md"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <h2 className="text-xl">Buy {plural(photoIds.length, 'photo')}</h2>
         <p>
           {pesos(amount)}, paid at Flow. You get the originals: full size, full
           colour, no mark
@@ -279,6 +276,6 @@ function Checkout({ token, photoIds, amount, onCancel }: CheckoutProps) {
           </Button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   )
 }

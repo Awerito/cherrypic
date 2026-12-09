@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 
 interface ConfirmDialogProps {
@@ -20,15 +21,7 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   return (
-    <dialog
-      // a native modal dialog brings the backdrop, focus trap and Esc to cancel
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal()
-      }}
-      onClose={onCancel}
-      className="m-auto flex max-w-md flex-col gap-4 rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow backdrop:bg-overlay"
-    >
-      <h2 className="text-xl">{title}</h2>
+    <Modal title={title} onClose={onCancel} className="max-w-md">
       <div>{children}</div>
       <div className="flex justify-end gap-3">
         {/* focus starts on the safe choice */}
@@ -39,6 +32,6 @@ export function ConfirmDialog({
           {confirmLabel}
         </Button>
       </div>
-    </dialog>
+    </Modal>
   )
 }

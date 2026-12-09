@@ -1,6 +1,6 @@
-import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { getPrices, setPrices } from '@/api/prices'
+import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MINIMUM_AMOUNT, MINIMUM_PHOTOS, pesos, total } from '@/lib/pricing'
@@ -107,108 +107,86 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
     ].filter((photos) => photos >= MINIMUM_PHOTOS)
 
   return (
-    <dialog
-      // a native modal dialog brings the backdrop, focus trap and Esc to close
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal()
-      }}
-      onClose={onClose}
-      className="m-auto w-full max-w-xl rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow backdrop:bg-overlay"
-    >
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl">Prices</h2>
-            <p className="text-sm">
-              One price for every monetized link. A purchase is of{' '}
-              {MINIMUM_PHOTOS} photos at least
-            </p>
-          </div>
-          <Button
-            variant="neutral"
-            size="icon-xs"
-            aria-label="Close"
-            onClick={onClose}
+    <Modal title="Prices" onClose={onClose} className="max-w-xl">
+      <p className="text-sm">
+        One price for every monetized link. A purchase is of {MINIMUM_PHOTOS}{' '}
+        photos at least
+      </p>
+      {prices && sizes && (
+        <>
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-wrap items-end gap-3"
           >
-            <X />
-          </Button>
-        </div>
-        {prices && sizes && (
-          <>
-            <form
-              onSubmit={handleSubmit}
-              className="flex flex-wrap items-end gap-3"
-            >
-              <Field
-                label="Price per photo"
-                value={prices.price_per_photo}
-                onChange={(price_per_photo) => set({ price_per_photo })}
-                before="$"
-                className="w-36"
-              />
-              <Field
-                label="Discount from"
-                value={prices.discount_from}
-                onChange={(discount_from) => set({ discount_from })}
-                after="photos"
-                className="w-36"
-              />
-              <Field
-                label="Discount"
-                value={prices.discount_percent}
-                onChange={(discount_percent) => set({ discount_percent })}
-                after="%"
-                className="w-28"
-              />
-              <Button type="submit" disabled={!!refused || !changed}>
-                Save
-              </Button>
-            </form>
-            {/* what a buyer pays, as the prices stand in the form */}
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-xs">
-                  <th className="border-b-2 border-border pb-1 font-heading">
-                    A purchase of
-                  </th>
-                  <th className="border-b-2 border-border pb-1 text-right font-heading">
-                    Costs
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sizes.map((photos) => {
-                  const cost = total(prices, photos)
-                  return (
-                    <tr
-                      key={photos}
-                      className={cn(cost < MINIMUM_AMOUNT && 'bg-chart-2/30')}
-                    >
-                      <td className="border-b border-border/30 py-1.5">
-                        {photos} photos
-                        {photos >= prices.discount_from &&
-                          prices.discount_percent > 0 && (
-                            <span className="ml-2 rounded-base border-2 border-border bg-chart-3 px-1 text-xs">
-                              −{prices.discount_percent}%
-                            </span>
-                          )}
-                      </td>
-                      <td className="border-b border-border/30 py-1.5 text-right tabular-nums">
-                        {pesos(cost)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            {refused && (
-              <p role="alert" className="text-xs font-heading text-chart-2">
-                {refused}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </dialog>
+            <Field
+              label="Price per photo"
+              value={prices.price_per_photo}
+              onChange={(price_per_photo) => set({ price_per_photo })}
+              before="$"
+              className="w-36"
+            />
+            <Field
+              label="Discount from"
+              value={prices.discount_from}
+              onChange={(discount_from) => set({ discount_from })}
+              after="photos"
+              className="w-36"
+            />
+            <Field
+              label="Discount"
+              value={prices.discount_percent}
+              onChange={(discount_percent) => set({ discount_percent })}
+              after="%"
+              className="w-28"
+            />
+            <Button type="submit" disabled={!!refused || !changed}>
+              Save
+            </Button>
+          </form>
+          {/* what a buyer pays, as the prices stand in the form */}
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-xs">
+                <th className="border-b-2 border-border pb-1 font-heading">
+                  A purchase of
+                </th>
+                <th className="border-b-2 border-border pb-1 text-right font-heading">
+                  Costs
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sizes.map((photos) => {
+                const cost = total(prices, photos)
+                return (
+                  <tr
+                    key={photos}
+                    className={cn(cost < MINIMUM_AMOUNT && 'bg-chart-2/30')}
+                  >
+                    <td className="border-b border-border/30 py-1.5">
+                      {photos} photos
+                      {photos >= prices.discount_from &&
+                        prices.discount_percent > 0 && (
+                          <span className="ml-2 rounded-base border-2 border-border bg-chart-3 px-1 text-xs">
+                            −{prices.discount_percent}%
+                          </span>
+                        )}
+                    </td>
+                    <td className="border-b border-border/30 py-1.5 text-right tabular-nums">
+                      {pesos(cost)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {refused && (
+            <p role="alert" className="text-xs font-heading text-chart-2">
+              {refused}
+            </p>
+          )}
+        </>
+      )}
+    </Modal>
   )
 }

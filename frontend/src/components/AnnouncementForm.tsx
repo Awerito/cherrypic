@@ -1,10 +1,10 @@
-import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   announce,
   getAnnouncement,
   removeAnnouncement,
 } from '@/api/announcement'
+import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDay } from '@/lib/format'
@@ -104,32 +104,12 @@ export function AnnouncementForm() {
         {announced ? 'Edit' : 'Announce'}
       </Button>
       {editing && (
-        <dialog
-          // a native modal dialog brings the backdrop, focus trap and Esc to close
-          ref={(dialog) => {
-            if (dialog && !dialog.open) dialog.showModal()
-          }}
-          onClose={close}
-          className="m-auto w-full max-w-3xl rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow backdrop:bg-overlay"
-        >
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-xl">Coming event</h2>
-              <p className="text-sm">
-                {announced
-                  ? 'On top of the home page until you remove it, or publish a link as this event'
-                  : 'Tells the home page that the photos of an event are coming'}
-              </p>
-            </div>
-            <Button
-              variant="neutral"
-              size="icon-xs"
-              aria-label="Close"
-              onClick={close}
-            >
-              <X />
-            </Button>
-          </div>
+        <Modal title="Coming event" onClose={close} className="max-w-3xl">
+          <p className="text-sm">
+            {announced
+              ? 'On top of the home page until you remove it, or publish a link as this event'
+              : 'Tells the home page that the photos of an event are coming'}
+          </p>
           <form
             onSubmit={handleSubmit}
             className="flex flex-wrap items-end gap-3"
@@ -169,7 +149,7 @@ export function AnnouncementForm() {
               </Button>
             )}
           </form>
-        </dialog>
+        </Modal>
       )}
     </section>
   )
