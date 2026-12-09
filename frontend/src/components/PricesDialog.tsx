@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { getPrices, setPrices } from '@/api/prices'
-import { Modal } from '@/components/Modal'
+import { CloseButton, Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MINIMUM_AMOUNT, MINIMUM_PHOTOS, pesos, total } from '@/lib/pricing'
@@ -107,7 +107,12 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
     ].filter((photos) => photos >= MINIMUM_PHOTOS)
 
   return (
-    <Modal title="Prices" onClose={onClose} className="max-w-xl">
+    <Modal
+      title="Prices"
+      onClose={onClose}
+      className="max-w-xl"
+      corner={<CloseButton onClick={onClose} />}
+    >
       <p className="text-sm">
         One price for every monetized link. A purchase is of {MINIMUM_PHOTOS}{' '}
         photos at least

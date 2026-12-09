@@ -5,7 +5,7 @@ import {
   removeAnnouncement,
 } from '@/api/announcement'
 import { chip } from '@/components/AlbumCard'
-import { Modal } from '@/components/Modal'
+import { CloseButton, Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDay } from '@/lib/format'
@@ -104,7 +104,12 @@ export function AnnouncementForm() {
         {announced ? 'Edit' : 'Announce'}
       </Button>
       {editing && (
-        <Modal title="Coming event" onClose={close} className="max-w-3xl">
+        <Modal
+          title="Coming event"
+          onClose={close}
+          className="max-w-3xl"
+          corner={<CloseButton onClick={close} />}
+        >
           <p className="text-sm">
             {announced
               ? 'On top of the home page until you remove it, or publish a link as this event'
