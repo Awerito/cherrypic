@@ -15,6 +15,21 @@ export interface OrderStarted {
   pay_url: string
 }
 
+/** A purchase as the admin sees it. */
+export interface Purchase {
+  /** the purchase's own page: /orders/<token> */
+  token: string
+  status: Order['status']
+  title: string
+  photo_count: number
+  /** in Chilean pesos */
+  amount: number
+  email: string
+  /** ISO 8601 */
+  created_at: string
+  paid_at: string | null
+}
+
 /** A purchase as its buyer sees it. */
 export interface Order {
   status: 'pending' | 'paid' | 'rejected' | 'cancelled'

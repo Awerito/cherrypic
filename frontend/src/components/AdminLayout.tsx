@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, Navigate, Outlet, useNavigate } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { hasSession, logout } from '@/api/auth'
 import { Menu, MenuItem } from '@/components/Menu'
 import { PricesDialog } from '@/components/PricesDialog'
@@ -23,6 +23,7 @@ export function AdminLayout() {
   // the prices are open over the page
   const [pricing, setPricing] = useState(false)
   const navigate = useNavigate()
+  const onPurchases = useLocation().pathname.startsWith('/admin/purchases')
 
   useEffect(() => {
     hasSession().then(setAllowed)
@@ -48,7 +49,26 @@ export function AdminLayout() {
             className="flex min-w-0 items-baseline gap-2"
           />
         </p>
+        {/* everything that leads somewhere, together on the right */}
         <div className="flex items-center gap-3">
+          {/* the two screens of the admin: a folder or a link of it is part
+              of the folders */}
+          <Link
+            to="/admin"
+            className={buttonVariants({
+              variant: onPurchases ? 'neutral' : 'default',
+            })}
+          >
+            Folders
+          </Link>
+          <Link
+            to="/admin/purchases"
+            className={buttonVariants({
+              variant: onPurchases ? 'default' : 'neutral',
+            })}
+          >
+            Purchases
+          </Link>
           {/* looked at often: how the storefront shows what was just done */}
           <a
             href="/"

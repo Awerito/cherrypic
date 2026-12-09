@@ -11,6 +11,7 @@ import { Folders } from '@/pages/Folders'
 import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Order } from '@/pages/Order'
+import { Purchases } from '@/pages/Purchases'
 import { Share } from '@/pages/Share'
 
 // a router built this way, and only this way, lets a page hold a navigation
@@ -26,6 +27,7 @@ const router = createBrowserRouter(
       {/* every route nested here requires an admin session */}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Folders />} />
+        <Route path="purchases" element={<Purchases />} />
         <Route path="folders/:folderId" element={<Folder />}>
           {/* the page of a link opens over the folder, which stays drawn */}
           <Route path="links/new" element={<FolderLink />} />

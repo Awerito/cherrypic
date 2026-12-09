@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getOrder } from '@/api/orders'
-import { chip } from '@/components/AlbumCard'
 import { EventCard } from '@/components/EventCard'
+import { PurchaseStatus } from '@/components/PurchaseStatus'
 import { TopBar } from '@/components/TopBar'
 import { buttonVariants } from '@/components/ui/button'
 import { plural } from '@/lib/format'
@@ -15,27 +15,15 @@ import type { Order as OrderData } from '@/types/order'
 /** how often the page asks again while the payment or the ZIP is on its way */
 const FOLLOW_EVERY = 2000
 
-/** What each state of a purchase is called, its colour, and what it says. */
+/** What the page tells the buyer of where their purchase stands. */
 function told(order: OrderData) {
   if (order.status === 'paid')
     return order.download_url
-      ? [
-          'Paid',
-          'bg-chart-4',
-          'Thank you. Your photos are ready. Keep the address of this page: it is your link to them, for good',
-        ]
-      : ['Paid', 'bg-chart-4', 'Thank you. Your photos are being put together']
+      ? 'Thank you. Your photos are ready. Keep the address of this page: it is your link to them, for good'
+      : 'Thank you. Your photos are being put together'
   if (order.status === 'pending')
-    return [
-      'Waiting for Flow',
-      'bg-chart-3',
-      'Your payment is not confirmed yet. This page follows it: no need to pay again',
-    ]
-  return [
-    'Not paid',
-    'bg-chart-2',
-    'Flow did not take the payment. Nothing was charged',
-  ]
+    return 'Your payment is not confirmed yet. This page follows it: no need to pay again'
+  return 'Flow did not take the payment. Nothing was charged'
 }
 
 /**
@@ -83,10 +71,10 @@ export function Order() {
 }
 
 function Receipt({ order }: { order: OrderData }) {
-  const [label, colour, text] = told(order)
+  const text = told(order)
   return (
     <EventCard>
-      <span className={cn(chip, 'self-start', colour)}>{label}</span>
+      <PurchaseStatus status={order.status} className="self-start" />
       <h1 className="text-4xl">
         {plural(order.photo_count, 'photo')} of {order.title}
       </h1>
