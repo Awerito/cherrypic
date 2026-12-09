@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { CoverMosaic } from '@/components/CoverMosaic'
+import { EventHead } from '@/components/EventCard'
 import { buttonVariants } from '@/components/ui/button'
 import { formatDay, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -62,37 +63,40 @@ export function LatestEvent({ album }: { album: Album }) {
     album.place,
   ].filter(Boolean)
   return (
-    // the cover takes 65% of the width, and its height follows from that
-    <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_65%]">
-      <div className="flex flex-col justify-center gap-4 rounded-base border-2 border-border bg-secondary-background p-7 shadow-shadow">
-        <span className="-rotate-3 self-start border-2 border-border bg-chart-2 px-3 py-0.5 text-sm font-heading tracking-wider text-black uppercase">
-          Latest event
-        </span>
-        <h2 className="text-5xl leading-none break-words">{album.title}</h2>
-        {details.length > 0 && <p>{details.join(' · ')}</p>}
-        <p className="flex items-center gap-2.5">
-          {plural(album.photo_count, 'photo')}
-          <Kind album={album} />
-        </p>
+    <EventHead
+      card={
+        <>
+          <span className="-rotate-3 self-start border-2 border-border bg-chart-2 px-3 py-0.5 text-sm font-heading tracking-wider text-black uppercase">
+            Latest event
+          </span>
+          <h2 className="text-5xl leading-none break-words">{album.title}</h2>
+          {details.length > 0 && <p>{details.join(' · ')}</p>}
+          <p className="flex items-center gap-2.5">
+            {plural(album.photo_count, 'photo')}
+            <Kind album={album} />
+          </p>
+          <Link
+            to={`/s/${album.token}`}
+            className={cn(buttonVariants(), 'self-start')}
+          >
+            See the album
+          </Link>
+        </>
+      }
+      cover={
         <Link
           to={`/s/${album.token}`}
-          className={cn(buttonVariants(), 'self-start')}
+          aria-label={`See ${album.title}`}
+          className="relative block overflow-hidden rounded-base border-2 border-border shadow-shadow"
         >
-          See the album
+          <CoverMosaic photos={album.cover} large />
+          {album.monetized && album.free_count > 0 && (
+            <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
+              {plural(album.free_count, 'free sample')}
+            </span>
+          )}
         </Link>
-      </div>
-      <Link
-        to={`/s/${album.token}`}
-        aria-label={`See ${album.title}`}
-        className="relative block overflow-hidden rounded-base border-2 border-border shadow-shadow"
-      >
-        <CoverMosaic photos={album.cover} large />
-        {album.monetized && album.free_count > 0 && (
-          <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
-            {plural(album.free_count, 'free sample')}
-          </span>
-        )}
-      </Link>
-    </section>
+      }
+    />
   )
 }

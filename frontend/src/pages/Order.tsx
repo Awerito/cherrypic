@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getOrder } from '@/api/orders'
 import { chip } from '@/components/AlbumCard'
+import { EventCard } from '@/components/EventCard'
 import { TopBar } from '@/components/TopBar'
 import { buttonVariants } from '@/components/ui/button'
 import { plural } from '@/lib/format'
@@ -84,7 +85,7 @@ export function Order() {
 function Receipt({ order }: { order: OrderData }) {
   const [label, colour, text] = told(order)
   return (
-    <section className="flex flex-col gap-4 rounded-base border-2 border-border bg-secondary-background p-7 shadow-shadow">
+    <EventCard>
       <span className={cn(chip, 'self-start', colour)}>{label}</span>
       <h1 className="text-4xl">
         {plural(order.photo_count, 'photo')} of {order.title}
@@ -100,6 +101,6 @@ function Receipt({ order }: { order: OrderData }) {
           Download the {plural(order.photo_count, 'photo')}
         </a>
       )}
-    </section>
+    </EventCard>
   )
 }
