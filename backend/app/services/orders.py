@@ -57,7 +57,11 @@ def to_purchase(order: dict) -> PurchaseOut:
 
 async def every() -> list[dict]:
     """Every order, the newest first."""
-    return await db.orders.find().sort("created_at", -1).to_list()
+    # ponytail: a local test order opened before orders kept their title has
+    # none, and is left out; drop the filter once no such order is around
+    return await (
+        db.orders.find({"title": {"$exists": True}}).sort("created_at", -1).to_list()
+    )
 
 
 async def get(token: str) -> dict | None:
