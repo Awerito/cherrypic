@@ -55,6 +55,10 @@ Done, and paid once in the Flow sandbox from the app, 18 photos:
   message the app will send. The buyer gets the link to the page of their
   order once, when the photos can be downloaded. Received by the owner,
   built from a real paid order
+- the bar of the admin, ordered by how often each thing is used: the home
+  page one click away, the coming event in one line over the folders with
+  its form in a dialog, and the prices and log out under a gear. The
+  prices open in a dialog that shows what a buyer pays as they are typed
 
 Left, in this order:
 
@@ -66,7 +70,6 @@ Left, in this order:
 - UAT: Dokploy needs `FLOW_API_URL`, `FLOW_API_KEY`, `FLOW_SECRET_KEY` and
   an `https` `APP_ORIGIN` before the push, or the backend does not start.
   The owner sets them
-- the admin form for the prices: the API exists, the screen does not
 - the admin gets a panel of purchases
 
 ## Next
