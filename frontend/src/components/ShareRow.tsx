@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { shareUrl } from '@/api/shares'
 import { LinkPath, useCopyLink } from '@/components/CopyLink'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatDate, plural } from '@/lib/format'
@@ -18,7 +19,7 @@ interface ShareRowProps {
  * URL, and "Open" leads to the page that changes the link.
  */
 export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
-  const { copied, copy } = useCopyLink(share)
+  const { copied, copy } = useCopyLink(shareUrl(share))
 
   return (
     <li

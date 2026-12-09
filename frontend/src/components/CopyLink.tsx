@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { shareUrl } from '@/api/shares'
 import type { Share } from '@/types/share'
 
-/** Copies the full address of a link, and tells whether it was copied. */
-export function useCopyLink(link: Share) {
+/** Copies a full address, and tells whether it was copied. */
+export function useCopyLink(url: string) {
   const [copied, setCopied] = useState(false)
   async function copy() {
-    await navigator.clipboard.writeText(shareUrl(link))
+    await navigator.clipboard.writeText(url)
     setCopied(true)
   }
   return { copied, copy }

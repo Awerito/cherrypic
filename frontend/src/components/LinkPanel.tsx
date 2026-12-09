@@ -50,7 +50,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /** The address of a link: to copy, or to open as a visitor gets it. */
 function Address({ link }: { link: Share }) {
-  const { copied, copy } = useCopyLink(link)
+  const { copied, copy } = useCopyLink(shareUrl(link))
   return (
     <>
       <LinkPath link={link} onCopy={copy} />

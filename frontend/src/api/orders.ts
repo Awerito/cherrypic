@@ -10,5 +10,8 @@ export const createOrder = (
   body: { photo_ids: string[]; email: string; key: string },
 ) => post<OrderStarted>(`/s/${token}/orders`, body)
 
+/** The full address of the page of a purchase, its buyer's link for good. */
+export const orderUrl = (token: string) => `${location.origin}/orders/${token}`
+
 /** Loads a purchase as it stands. Rejects with 404 for one never made. */
 export const getOrder = (token: string) => get<Order>(`/orders/${token}`)

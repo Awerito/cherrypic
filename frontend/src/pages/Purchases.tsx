@@ -1,6 +1,10 @@
+import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { orderUrl } from '@/api/orders'
 import { listPurchases } from '@/api/purchases'
+import { useCopyLink } from '@/components/CopyLink'
 import { PurchaseStatus } from '@/components/PurchaseStatus'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { pesos } from '@/lib/pricing'
 import type { Purchase } from '@/types/order'
 
@@ -15,6 +19,30 @@ const when = (timestamp: string) =>
 const HEADS = ['When', 'Album', 'Photos', 'Amount', 'Buyer', 'Status', '']
 // the columns of numbers line up on the right
 const NUMBERS = new Set(['Photos', 'Amount'])
+
+/**
+ * What the admin does with a purchase: copy the link of its page, to hand
+ * it again to a buyer who lost it, and download what was paid for.
+ */
+function Actions({ purchase }: { purchase: Purchase }) {
+  const { copied, copy } = useCopyLink(orderUrl(purchase.token))
+  return (
+    <span className="flex justify-end gap-2">
+      <Button variant="neutral" size="xs" onClick={copy}>
+        {copied ? 'Copied' : 'Copy link'}
+      </Button>
+      {purchase.download_url && (
+        <a
+          href={purchase.download_url}
+          className={buttonVariants({ variant: 'neutral', size: 'xs' })}
+        >
+          <Download />
+          Download
+        </a>
+      )}
+    </span>
+  )
+}
 
 /** Every purchase, paid or not, the newest first, and what was collected. */
 export function Purchases() {
@@ -81,15 +109,7 @@ export function Purchases() {
                     <PurchaseStatus status={purchase.status} />
                   </td>
                   <td className="px-3 py-2">
-                    {/* the page its buyer gets, in a tab of its own */}
-                    <a
-                      href={`/orders/${purchase.token}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs underline"
-                    >
-                      Order page
-                    </a>
+                    <Actions purchase={purchase} />
                   </td>
                 </tr>
               ))}

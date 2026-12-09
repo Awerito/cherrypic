@@ -28,6 +28,8 @@ export interface Purchase {
   /** ISO 8601 */
   created_at: string
   paid_at: string | null
+  /** downloads the ZIP of the photos bought; null until paid and ready */
+  download_url: string | null
 }
 
 /** A purchase as its buyer sees it. */
