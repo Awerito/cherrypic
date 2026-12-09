@@ -47,4 +47,3 @@ moves it there.
     them? The owner doubts it, even with social networks: the announcement
     may only work if it reaches people, as "Tell me when the photos are up"
     would.
-  Nothing is recorded yet: every day until it is, is lost to the answers.
