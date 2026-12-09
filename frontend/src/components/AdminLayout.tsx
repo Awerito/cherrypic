@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useNavigate } from 'react-router'
 import { hasSession, logout } from '@/api/auth'
 import { Menu, MenuItem } from '@/components/Menu'
+import { PricesDialog } from '@/components/PricesDialog'
 import { buttonVariants } from '@/components/ui/button'
 import { UploadsProvider } from '@/components/UploadsProvider'
 import { clearPhotoCache } from '@/lib/photoCache'
@@ -19,6 +20,8 @@ export function AdminLayout() {
   // null while the session check is still in flight
   const [allowed, setAllowed] = useState<boolean | null>(null)
   const [headerSlot, setHeaderSlot] = useState<HeaderSlot>(null)
+  // the prices are open over the page
+  const [pricing, setPricing] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -57,12 +60,14 @@ export function AdminLayout() {
           </a>
           {/* what is seldom needed, out of the way */}
           <Menu>
+            <MenuItem onClick={() => setPricing(true)}>Prices</MenuItem>
             <MenuItem onClick={handleLogout} className="hover:bg-chart-2">
               Log out
             </MenuItem>
           </Menu>
         </div>
       </header>
+      {pricing && <PricesDialog onClose={() => setPricing(false)} />}
       {/* three quarters of the window on a wide screen, all of it on a narrow one */}
       <main className="mx-auto p-6 lg:w-3/4">
         {/* above the pages, so uploads go on while moving between them */}

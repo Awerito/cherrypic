@@ -14,6 +14,12 @@ export const LARGE = path.join(
 )
 
 const PASSWORD = process.env.ADMIN_PASSWORD!
+// what photos cost until the admin changes it
+export const PRICES = {
+  price_per_photo: 100,
+  discount_from: 20,
+  discount_percent: 10,
+}
 
 export interface Folder {
   id: string
@@ -47,6 +53,7 @@ export const test = base.extend<Fixtures>({
       for (const { id } of folders) await request.delete(`/api/folders/${id}`)
       // answers 404 when no event is announced, which is as good
       await request.delete('/api/announcement')
+      await request.put('/api/prices', { data: PRICES })
       await use()
     },
     { auto: true },

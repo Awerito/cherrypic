@@ -3,6 +3,9 @@ import type { Prices } from '@/types/order'
 /** a purchase holds this many photos at least */
 export const MINIMUM_PHOTOS = 4
 
+/** in Chilean pesos: Flow takes no payment under this */
+export const MINIMUM_AMOUNT = 350
+
 /**
  * Tells what a number of photos costs, in whole Chilean pesos, counted as
  * the backend counts it: from discount_from photos on, the discount takes
