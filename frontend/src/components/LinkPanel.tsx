@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { shareUrl } from '@/api/shares'
+import { LinkPath, useCopyLink } from '@/components/CopyLink'
 import { LifetimeSelect } from '@/components/LifetimeSelect'
 import { Panel, PanelSection } from '@/components/Panel'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -47,6 +48,28 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** The address of a link: to copy, or to open as a visitor gets it. */
+function Address({ link }: { link: Share }) {
+  const { copied, copy } = useCopyLink(link)
+  return (
+    <>
+      <LinkPath link={link} onCopy={copy} />
+      <Button variant="neutral" onClick={copy}>
+        {copied ? 'Copied' : 'Copy link'}
+      </Button>
+      {/* the page a visitor gets, in a tab of its own */}
+      <a
+        href={shareUrl(link)}
+        target="_blank"
+        rel="noreferrer"
+        className={buttonVariants({ variant: 'neutral' })}
+      >
+        Open link
+      </a>
+    </>
+  )
+}
+
 /**
  * Everything the admin sets on a link, in one column beside its photos.
  * Nothing changes on the server until "Create link" or "Save changes".
@@ -62,42 +85,13 @@ export function LinkPanel({
   onLeave,
   onRevoke,
 }: LinkPanelProps) {
-  const [copied, setCopied] = useState(false)
   const set = (fields: Partial<LinkDraft>) => onChange({ ...draft, ...fields })
-
-  async function handleCopy() {
-    await navigator.clipboard.writeText(shareUrl(link!))
-    setCopied(true)
-  }
 
   return (
     <Panel>
       <PanelSection title={link ? 'Link' : 'New link'}>
         {/* a link has an address to copy only once it exists */}
-        {link && (
-          <>
-            <button
-              type="button"
-              title="Copy the full link"
-              onClick={handleCopy}
-              className="cursor-copy truncate text-left text-xs font-heading underline"
-            >
-              /s/{link.token}
-            </button>
-            <Button variant="neutral" onClick={handleCopy}>
-              {copied ? 'Copied' : 'Copy link'}
-            </Button>
-            {/* the page a visitor gets, in a tab of its own */}
-            <a
-              href={shareUrl(link)}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonVariants({ variant: 'neutral' })}
-            >
-              Open link
-            </a>
-          </>
-        )}
+        {link && <Address link={link} />}
         <Field label="Title">
           <Input
             value={draft.title}

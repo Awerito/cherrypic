@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
-import { shareUrl } from '@/api/shares'
+import { LinkPath, useCopyLink } from '@/components/CopyLink'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatDate, plural } from '@/lib/format'
 import type { Share } from '@/types/share'
@@ -19,32 +18,20 @@ interface ShareRowProps {
  * URL, and "Open" leads to the page that changes the link.
  */
 export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    await navigator.clipboard.writeText(shareUrl(share))
-    setCopied(true)
-  }
+  const { copied, copy } = useCopyLink(share)
 
   return (
     <li
       className="flex flex-col gap-1 rounded-base px-1.5 py-1.5 hover:bg-background"
       onMouseEnter={onHover}
     >
-      <button
-        type="button"
-        title="Copy the full link"
-        onClick={handleCopy}
-        className="cursor-copy truncate text-left text-xs font-heading underline"
-      >
+      <LinkPath link={share} onCopy={copy}>
         {isNew && (
           <span className="mr-1.5 inline-block rounded-base border-2 border-border bg-main px-1 no-underline">
             new
           </span>
         )}
-        {/* the path alone: the full URL would not fit the panel */}
-        /s/{share.token}
-      </button>
+      </LinkPath>
       <span className="text-xs">
         {share.title && (
           <>
@@ -73,7 +60,7 @@ export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
         )}
       </span>
       <span className="flex gap-2">
-        <Button variant="neutral" size="xs" onClick={handleCopy}>
+        <Button variant="neutral" size="xs" onClick={copy}>
           {copied ? 'Copied' : 'Copy link'}
         </Button>
         <Link
