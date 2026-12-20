@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { hasSession, logout } from '@/api/auth'
+import { Logo } from '@/components/Logo'
 import { Menu, MenuItem } from '@/components/Menu'
 import { PricesDialog } from '@/components/PricesDialog'
 import { buttonVariants } from '@/components/ui/button'
@@ -43,7 +44,9 @@ export function AdminLayout() {
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between gap-4 border-b-2 border-border bg-secondary-background px-6 py-4">
         <p className="flex min-w-0 items-baseline gap-2 text-2xl font-heading">
-          <Link to="/admin">cherrypic</Link>
+          <Link to="/admin">
+            <Logo />
+          </Link>
           <span
             ref={setHeaderSlot}
             className="flex min-w-0 items-baseline gap-2"

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Logo } from '@/components/Logo'
 
 /**
  * The bar over every public page, leading back to the home page. It stays
@@ -10,7 +11,7 @@ export function TopBar({ children }: { children?: ReactNode }) {
   return (
     <header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b-2 border-border bg-secondary-background px-6">
       <Link to="/" className="text-2xl font-heading">
-        cherrypic
+        <Logo />
       </Link>
       {children}
     </header>
