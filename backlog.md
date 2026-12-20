@@ -33,7 +33,8 @@ moves it there.
   with the link to go with it.
 - A photo deleted in the seconds between a purchase being opened and its ZIP
   being made is left out of the ZIP, though it was paid for.
-- A logo for cherrypic.
+- The admin on a phone. Its bar runs over the logo, its table of purchases
+  is cut, and the panel of a folder falls below its photos.
 - A home page with no albums and no announcement shows something of its
   own, instead of an empty page.
 - Statistics, beside the purchases of the admin. Record all that can be
