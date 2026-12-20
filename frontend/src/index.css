@@ -14,11 +14,9 @@
   --color-border: var(--border);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
-  --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --spacing-boxShadowX: 4px;
   --spacing-boxShadowY: 4px;
   --spacing-reverseBoxShadowX: -4px;
@@ -57,20 +55,25 @@
 }
 
 :root {
-  --background: hsl(214, 95%, 93%);
-  --secondary-background: oklch(100% 0 0);
-  --main: hsl(217, 100%, 66%);
-  --ring: oklch(0% 0 0);
-  --foreground: oklch(0% 0 0);
-  --main-foreground: oklch(0% 0 0);
-  --border: oklch(0% 0 0);
+  /* the page: paper */
+  --background: #fffdf8;
+  /* cards, bars and dialogs, over the page */
+  --secondary-background: #ffffff;
+  /* the cherry pink: buttons, what is chosen, the logo */
+  --main: #ff5c93;
+  /* ink: text, borders and shadows */
+  --ring: #111111;
+  --foreground: #111111;
+  --main-foreground: #111111;
+  --border: #111111;
   --overlay: oklch(0% 0 0 / 0.8);
   --shadow: 4px 4px 0px 0px var(--border);
-  --chart-1: #5294ff;
+  /* red: the labels of the events on top, and what failed or deletes */
   --chart-2: #ff4d50;
-  --chart-3: #facc00;
+  /* yellow: monetized */
+  --chart-3: #ffd43b;
+  /* green: free, and the leaf of the logo */
   --chart-4: #05e17a;
-  --chart-5: #7a83ff;
   --chart-active-dot: #000;
 }
 
