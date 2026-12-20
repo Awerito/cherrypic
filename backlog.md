@@ -34,6 +34,12 @@ moves it there.
 - A photo deleted in the seconds between a purchase being opened and its ZIP
   being made is left out of the ZIP, though it was paid for.
 - A logo for cherrypic.
+- A home page with no albums and no announcement shows something of its
+  own, instead of an empty page.
+- The preview of a link sent by WhatsApp or Instagram: picture, title and
+  description (Open Graph), for the home page and for each link. The apps
+  that build the preview do not run JavaScript, so the tags have to come in
+  the HTML the server answers with.
 - Statistics, beside the purchases of the admin. Record all that can be
   recorded, so that later features rest on what the site shows: visits to
   each link and album, and to the home page, by day; purchases are kept
