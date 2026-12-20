@@ -91,7 +91,9 @@ export function PhotoGrid<P extends Photo>({
           <li
             key={photo.id}
             className={cn(
-              'relative grow transition-opacity',
+              // max-w-full: a photo wider than the screen at this height is
+              // cut to it, not left hanging out of the page
+              'relative max-w-full grow transition-opacity',
               rowHeight,
               isDimmed?.(photo.id) && 'opacity-30',
             )}
