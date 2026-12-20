@@ -72,6 +72,25 @@ Left, in this order:
   The owner sets them
 - the admin gets a panel of purchases
 
+## Now: a link sent in a chat
+
+An address of the site sent by WhatsApp or Instagram shows a picture, a
+title and a line of text. What each address shows is in `AGENTS.md`.
+
+Done, and looked at locally on the image that gets deployed:
+
+- the picture of a link, the mosaic of its cover with the logo down its side
+- the default picture, with the logo alone
+- the tags of each page, put in the page by nginx as it serves it
+
+Left:
+
+- the suites: the tests of the backend for this were written and never run
+- the owner sends a link of UAT through WhatsApp and Instagram: only they
+  show what their apps do with it
+- the logo and the new colours in the app itself. Tried in
+  `sanity/brand/index.html`; the palette is not chosen yet
+
 ## Next
 
 1. Narrow screens and phones, for every page. The web comes first: this
