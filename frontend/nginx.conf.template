@@ -24,6 +24,27 @@ server {
         # buffering it would hold it back until it is complete
         proxy_http_version 1.1;
         proxy_buffering off;
+
+        # the tags of a page, which index.html includes. Asked for by nginx
+        # itself, never by a browser
+        location /api/og/tags/ {
+            # neither of these two is inherited from the location around
+            set $backend ${BACKEND_ADDRESS};
+            proxy_pass http://$backend;
+            # an include takes only an answer that was buffered whole
+            proxy_buffering on;
+            # a backend that fails or is away: the default tags, not its error
+            proxy_intercept_errors on;
+            error_page 500 502 503 504 =200 /tags.html;
+        }
+    }
+
+    # the default tags. internal: reached only from the error_page above
+    location = /tags.html {
+        root /srv;
+        # fills in the address of the site, which the file cannot know
+        ssi on;
+        internal;
     }
 
     # the page every route loads, asked for again on each visit: after a
@@ -31,6 +52,8 @@ server {
     location = /index.html {
         root /srv;
         add_header Cache-Control "no-cache";
+        # carries out the include of the tags written in the page
+        ssi on;
     }
 
     # everything else is the single-page app
