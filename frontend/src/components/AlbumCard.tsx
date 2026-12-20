@@ -71,7 +71,9 @@ export function LatestEvent({ album }: { album: Album }) {
       card={
         <>
           <span className={cn(sticker, 'self-start')}>Latest event</span>
-          <h2 className="text-5xl leading-none break-words">{album.title}</h2>
+          <h2 className="text-4xl leading-none break-words sm:text-5xl">
+            {album.title}
+          </h2>
           {details.length > 0 && <p>{details.join(' · ')}</p>}
           <p className="flex items-center gap-2.5">
             {plural(album.photo_count, 'photo')}

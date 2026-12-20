@@ -21,7 +21,9 @@ export function EventHead({
   cover: ReactNode
 }) {
   return (
-    <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_65%]">
+    // grid-cols-1: one column no wider than the screen, however long a word
+    // of the title is
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_65%]">
       <EventCard>{card}</EventCard>
       {cover}
     </section>

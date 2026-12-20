@@ -303,7 +303,9 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
       card={
         <>
           <Kind album={gallery} className="self-start" />
-          <h1 className="text-5xl leading-none break-words">{gallery.name}</h1>
+          <h1 className="text-4xl leading-none break-words sm:text-5xl">
+            {gallery.name}
+          </h1>
           {details.length > 0 && <p>{details.join(' · ')}</p>}
           <p>
             {gallery.monetized
