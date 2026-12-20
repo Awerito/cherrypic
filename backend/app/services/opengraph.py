@@ -1,8 +1,18 @@
+import html
+from datetime import date
 from io import BytesIO
 from itertools import pairwise
 from pathlib import Path
 
 from PIL import Image, ImageOps
+
+from app.core import config
+from app.services import folders, photos, shares, storage
+
+# what a page with nothing of its own to say goes by
+SITE = "cherrypic"
+# the picture of a page that has none of its own: a file of the frontend
+DEFAULT_PICTURE = f"{config.APP_ORIGIN}/og.jpg"
 
 # the picture a link is shown by where it is sent, in the size chat and
 # social apps ask for
@@ -56,9 +66,8 @@ def _widths(ratios: list[float], height: int, width: int) -> list[int]:
     return [end - start for start, end in pairwise(edges)]
 
 
-def compose(photos: list[Image.Image]) -> BytesIO:
+def compose(shown: list[Image.Image]) -> BytesIO:
     """Build the picture of a link, as a JPEG, from the photos of its cover."""
-    shown = photos[:PLACES]
     picture = Image.new("RGB", (WIDTH, HEIGHT), INK)
     picture.paste(SPINE, (WIDTH - SPINE.width, 0))
     ratios = [photo.width / photo.height for photo in shown]
@@ -76,3 +85,88 @@ def compose(photos: list[Image.Image]) -> BytesIO:
     picture.save(encoded, "JPEG", quality=85)
     encoded.seek(0)
     return encoded
+
+
+async def cover(share: dict) -> list[dict]:
+    """List the photos a link is shown by where it is sent, PLACES at most.
+
+    Only photos of its cover that a visitor gets as they are: a photo that
+    is not free is never part of a picture. None for a monetized link
+    without a cover, which then goes by the default picture.
+    """
+    free = shares.free_ids(share)
+    wanted = [
+        photo_id for photo_id in shares.shown_cover_ids(share) if photo_id in free
+    ]
+    return (await photos.find_ready(share["folder_id"], wanted))[:PLACES]
+
+
+def picture(cover: list[dict]) -> BytesIO:
+    """Build the picture of a link from the previews of the photos of its cover."""
+    # ponytail: built again each time it is asked for, keep it in the bucket
+    # if chat apps start asking often
+    previews = []
+    for photo in cover:
+        file = BytesIO()
+        storage.download(storage.preview_key(photo["_id"]), file)
+        previews.append(Image.open(file))
+    return compose(previews)
+
+
+def _tags(title: str, description: str, picture_url: str) -> str:
+    """Write the tags chat and social apps read to show a page that is sent."""
+    properties = {
+        "og:type": "website",
+        "og:title": title,
+        "og:description": description,
+        "og:image": picture_url,
+        "og:image:width": WIDTH,
+        "og:image:height": HEIGHT,
+    }
+    tags = [
+        f'<meta property="{name}" content="{html.escape(str(content))}" />'
+        for name, content in properties.items()
+        if content
+    ]
+    # X shows the picture large only when asked to
+    tags.append('<meta name="twitter:card" content="summary_large_image" />')
+    return "\n".join(tags)
+
+
+async def _picture_url(share: dict) -> str:
+    """Return the address of the picture of a link, the default one when it
+    has no photo to be shown by."""
+    if await cover(share):
+        return f"{config.APP_ORIGIN}/api/og/{share['token']}.jpg"
+    return DEFAULT_PICTURE
+
+
+async def _title(share: dict) -> str:
+    return share["title"] or (await folders.get(share["folder_id"]))["name"]
+
+
+def default_tags() -> str:
+    """Write the tags of a page with nothing of its own to show."""
+    return _tags(SITE, "", DEFAULT_PICTURE)
+
+
+async def link_tags(share: dict) -> str:
+    """Write the tags of the page of a link: its title, how many photos it
+    has, its day and its place."""
+    count = len(share["photo_ids"])
+    said = [f"{count} photo{'' if count == 1 else 's'}"]
+    if share["event_date"]:
+        # %-d: the day of the month without a leading zero
+        said.append(date.fromisoformat(share["event_date"]).strftime("%A %-d %B"))
+    if share["place"]:
+        said.append(share["place"])
+    return _tags(await _title(share), " · ".join(said), await _picture_url(share))
+
+
+async def home_tags() -> str:
+    """Write the tags of the home page: it goes by the album on top, or by
+    its first one without any on top."""
+    albums = await shares.list_on_home()
+    if not albums:
+        return default_tags()
+    return _tags(SITE, await _title(albums[0]), await _picture_url(albums[0]))

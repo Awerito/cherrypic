@@ -10,6 +10,7 @@ from app.routers import (
     auth,
     folders,
     gallery,
+    opengraph,
     orders,
     photos,
     prices,
@@ -48,6 +49,7 @@ for router in (
     orders.router,
     purchases.router,
     storefront.router,
+    opengraph.router,
     gallery.router,
 ):
     app.include_router(router, prefix="/api")
