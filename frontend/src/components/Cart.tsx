@@ -77,12 +77,16 @@ export function CartButton({ prices, count, onOpen }: CartButtonProps) {
   const { amount, note, discounted } = standing(prices, count)
   return (
     <div className="flex items-center gap-3">
-      {discounted && <Sticker prices={prices} />}
-      {count > 0 && (
-        <div className="w-28" title={note}>
-          <Meter prices={prices} count={count} />
-        </div>
-      )}
+      {/* not on a phone, where the bar has room for the button alone: the
+          drawer shows both */}
+      <div className="hidden items-center gap-3 sm:flex">
+        {discounted && <Sticker prices={prices} />}
+        {count > 0 && (
+          <div className="w-28" title={note}>
+            <Meter prices={prices} count={count} />
+          </div>
+        )}
+      </div>
       <Button
         variant={count ? 'default' : 'neutral'}
         onClick={onOpen}
@@ -131,7 +135,7 @@ export function CartDrawer({
       className="fixed inset-0 z-30 bg-overlay"
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <aside className="absolute inset-y-0 right-0 flex w-96 flex-col gap-4 overflow-x-hidden border-l-2 border-border bg-secondary-background p-5">
+      <aside className="absolute inset-y-0 right-0 flex w-96 max-w-full flex-col gap-4 overflow-x-hidden border-l-2 border-border bg-secondary-background p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl">Your cart</h2>
           <Button

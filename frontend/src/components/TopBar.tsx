@@ -9,7 +9,7 @@ import { Logo } from '@/components/Logo'
  */
 export function TopBar({ children }: { children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b-2 border-border bg-secondary-background px-6">
+    <header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b-2 border-border bg-secondary-background px-4 sm:px-6">
       <Link to="/" className="text-2xl font-heading">
         <Logo />
       </Link>
