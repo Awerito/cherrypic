@@ -88,14 +88,21 @@ Left:
 - the suites: the tests of the backend for this were written and never run
 - the owner sends a link of UAT through WhatsApp and Instagram: only they
   show what their apps do with it
-- the logo and the new colours in the app itself. Tried in
-  `sanity/brand/index.html`; the palette is not chosen yet
+
+## Now: the style
+
+The colours, the logo and the favicon are in the app. What each colour is
+for is in `AGENTS.md`, under Style. The owner has not seen it on UAT yet.
 
 ## Next
 
-1. Narrow screens and phones, for every page. The web comes first: this
-   waits until the milestones before it are done. Known so far: about
-   1100 px wide, the card of a link page grows taller than its cover, and
-   the cover box stretches with nothing under its photos.
+1. Narrow screens and phones. The public pages fit a phone, looked at 360
+   and 390 px wide: the home page, the page of a link with its cart and its
+   enlarged photo, and the page of an order. Left:
+   - the admin, last, when the owner misses it: its bar runs over the logo
+     and its table of purchases is cut
+   - about 1100 px wide, the card of a link page grows taller than its
+     cover, and the cover box stretches with nothing under its photos
+   - the announcement of a coming event was not looked at on a phone
 2. The page for an address that leads nowhere, last. The owner has ideas
    for it, to be talked over before anything is drawn.
