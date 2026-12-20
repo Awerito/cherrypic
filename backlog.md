@@ -37,9 +37,11 @@ moves it there.
 - A home page with no albums and no announcement shows something of its
   own, instead of an empty page.
 - The preview of a link sent by WhatsApp or Instagram: picture, title and
-  description (Open Graph), for the home page and for each link. The apps
-  that build the preview do not run JavaScript, so the tags have to come in
-  the HTML the server answers with.
+  description (Open Graph), made from what the address shows. A link shows
+  its own photos. The home page shows the latest event, without one an
+  album that is on it, and without albums the logo. The apps that build
+  the preview do not run JavaScript, so the tags have to come in the HTML
+  the server answers with.
 - Statistics, beside the purchases of the admin. Record all that can be
   recorded, so that later features rest on what the site shows: visits to
   each link and album, and to the home page, by day; purchases are kept
