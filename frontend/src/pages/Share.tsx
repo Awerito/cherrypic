@@ -19,8 +19,11 @@ import { cn } from '@/lib/utils'
 import type { Gallery as GalleryData } from '@/types/gallery'
 import type { GalleryPhoto } from '@/types/photo'
 
-/** the rows of photos of a link: taller than in the admin */
-const ROW = 'h-65'
+/**
+ * The rows of photos of a link, taller than in the admin: 240 px on a phone,
+ * where that leaves one photo to a row, and 260 px from there up.
+ */
+const ROW = 'h-60 sm:h-65'
 
 /**
  * Downloads photos of a link: a single one as the plain image file, several
