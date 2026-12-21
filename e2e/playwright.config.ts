@@ -7,6 +7,8 @@ export default defineConfig({
   workers: 4,
   fullyParallel: true,
   reporter: 'list',
+  // the site follows the language of the browser, and the tests read English
+  use: { locale: 'en-US' },
   // kept inside the container: nothing is written into the mounted source
   outputDir: '/tmp/playwright-results',
 })

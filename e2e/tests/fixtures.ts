@@ -109,8 +109,12 @@ export const test = base.extend<Fixtures & Options>({
     await use(folder)
   },
 
-  visitor: async ({ browser, baseURL, serviceWorkers, draw }, use) => {
-    const context = await browser.newContext({ baseURL, serviceWorkers })
+  visitor: async ({ browser, baseURL, serviceWorkers, locale, draw }, use) => {
+    const context = await browser.newContext({
+      baseURL,
+      serviceWorkers,
+      locale,
+    })
     await seedChance(context, draw)
     await use(await context.newPage())
     await context.close()
