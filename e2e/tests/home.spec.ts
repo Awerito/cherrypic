@@ -11,9 +11,13 @@ import {
 const ON_HOME = { on_home: true }
 const ON_TOP = { on_home: true, on_top: true }
 
-/** A day so many days from today, as YYYY-MM-DD in local time. */
+// the day the page is told it is, at noon: read from the real clock, a test
+// run across midnight would have one day and the page another
+const TODAY = new Date(2026, 11, 12, 12)
+
+/** A day so many days from TODAY, as YYYY-MM-DD in local time. */
 function daysFromNow(days: number): string {
-  const day = new Date()
+  const day = new Date(TODAY)
   day.setDate(day.getDate() + days)
   const pad = (number: number) => String(number).padStart(2, '0')
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
@@ -145,6 +149,14 @@ test('a cover with more than four photos lets them take turns', async ({
     ...ON_HOME,
     cover_ids: Object.values(summer.photoIds),
   })
+  // a turn comes after a wait drawn by chance. The test holds the clock of
+  // the page and its chance: the first turn is due 1.25 s in, the next one
+  // 2.5 s later, and no time passes until the test says so
+  await visitor.addInitScript(() => {
+    Math.random = () => 0.5
+  })
+  await visitor.clock.install({ time: TODAY })
+  await visitor.clock.pauseAt(new Date(TODAY.getTime() + 60_000))
 
   await visitor.goto('/')
 
@@ -152,10 +164,9 @@ test('a cover with more than four photos lets them take turns', async ({
   await expect(album.getByRole('img', { name: 'a.jpg' })).toBeVisible()
   await expect(album.getByRole('img', { name: 'wide.jpg' })).toHaveCount(0)
 
-  // within a few seconds the one that waited is on show
-  await expect(album.getByRole('img', { name: 'wide.jpg' })).toBeVisible({
-    timeout: 10_000,
-  })
+  // two seconds later, the one that waited has had its turn
+  await visitor.clock.runFor(2000)
+  await expect(album.getByRole('img', { name: 'wide.jpg' })).toBeVisible()
   // in the place of another: four at a time. The photo under one that is
   // fading in has no name, and is not counted
   await expect(album.getByRole('img')).toHaveCount(4)
@@ -173,6 +184,7 @@ test('an announced event is told on top of the home page', async ({
     },
   })
 
+  await visitor.clock.setFixedTime(TODAY)
   await visitor.goto('/')
 
   await expect(visitor.getByText('Coming soon')).toBeVisible()
@@ -193,6 +205,7 @@ test('the announcement follows the day of its event', async ({
     })
 
   await announce(daysFromNow(0))
+  await visitor.clock.setFixedTime(TODAY)
   await visitor.goto('/')
   await expect(visitor.getByText('Today')).toBeVisible()
   await expect(visitor.getByText('shooting now')).toBeVisible()
