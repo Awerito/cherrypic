@@ -37,6 +37,15 @@ moves it there.
   is cut, and the panel of a folder falls below its photos.
 - A home page with no albums and no announcement shows something of its
   own, instead of an empty page.
+- The legal side, before a monetized album goes to production with real
+  payments: until then production holds free albums only, and payments run
+  on the Flow sandbox. What it has to settle:
+  - rights over the photos, and of the people in them
+  - terms of service, and what a buyer is owed when a payment or a download
+    fails
+  - which regulations apply to the photos and to the data of a buyer
+  - a footer on the public pages, with who to write to and the links to the
+    above
 - Statistics, beside the purchases of the admin. Record all that can be
   recorded, so that later features rest on what the site shows: visits to
   each link and album, and to the home page, by day; purchases are kept
