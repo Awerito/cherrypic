@@ -137,39 +137,40 @@ test('a monetized album with no samples shows only watermarked photos', async ({
   }
 })
 
-test('a cover with more than four photos lets them take turns', async ({
-  admin,
-  summer,
-  visitor,
-}) => {
-  // five photos: a.jpg to d.jpg come first by name, wide.jpg waits its turn
-  await storePhoto(admin, summer, EXTRA)
-  await storePhoto(admin, summer, LARGE)
-  await shareLink(admin, summer, {
-    ...ON_HOME,
-    cover_ids: Object.values(summer.photoIds),
+// A turn comes after a wait drawn by chance. With every draw at 0.5, the
+// first turn is due 1.25 s in, and the next one 2.5 s later.
+test.describe('with every draw at 0.5', () => {
+  test.use({ draw: 0.5 })
+
+  test('a cover with more than four photos lets them take turns', async ({
+    admin,
+    summer,
+    visitor,
+  }) => {
+    // five photos: a.jpg to d.jpg come first by name, wide.jpg waits its turn
+    await storePhoto(admin, summer, EXTRA)
+    await storePhoto(admin, summer, LARGE)
+    await shareLink(admin, summer, {
+      ...ON_HOME,
+      cover_ids: Object.values(summer.photoIds),
+    })
+    // the test holds the clock of the page: no time passes until it says so
+    await visitor.clock.install({ time: TODAY })
+    await visitor.clock.pauseAt(new Date(TODAY.getTime() + 60_000))
+
+    await visitor.goto('/')
+
+    const album = visitor.getByRole('link', { name: /summer/ })
+    await expect(album.getByRole('img', { name: 'a.jpg' })).toBeVisible()
+    await expect(album.getByRole('img', { name: 'wide.jpg' })).toHaveCount(0)
+
+    // two seconds later, the one that waited has had its turn
+    await visitor.clock.runFor(2000)
+    await expect(album.getByRole('img', { name: 'wide.jpg' })).toBeVisible()
+    // in the place of another: four at a time. The photo under one that is
+    // fading in has no name, and is not counted
+    await expect(album.getByRole('img')).toHaveCount(4)
   })
-  // a turn comes after a wait drawn by chance. The test holds the clock of
-  // the page and its chance: the first turn is due 1.25 s in, the next one
-  // 2.5 s later, and no time passes until the test says so
-  await visitor.addInitScript(() => {
-    Math.random = () => 0.5
-  })
-  await visitor.clock.install({ time: TODAY })
-  await visitor.clock.pauseAt(new Date(TODAY.getTime() + 60_000))
-
-  await visitor.goto('/')
-
-  const album = visitor.getByRole('link', { name: /summer/ })
-  await expect(album.getByRole('img', { name: 'a.jpg' })).toBeVisible()
-  await expect(album.getByRole('img', { name: 'wide.jpg' })).toHaveCount(0)
-
-  // two seconds later, the one that waited has had its turn
-  await visitor.clock.runFor(2000)
-  await expect(album.getByRole('img', { name: 'wide.jpg' })).toBeVisible()
-  // in the place of another: four at a time. The photo under one that is
-  // fading in has no name, and is not counted
-  await expect(album.getByRole('img')).toHaveCount(4)
 })
 
 test('an announced event is told on top of the home page', async ({

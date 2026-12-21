@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { test as base, type Page } from '@playwright/test'
+import { test as base, type BrowserContext, type Page } from '@playwright/test'
 
 /** a directory with the three photos of PHOTOS */
 export const SUMMER = path.join(import.meta.dirname, '../fixtures/summer')
@@ -40,7 +40,39 @@ interface Fixtures {
   visitor: Page
 }
 
-export const test = base.extend<Fixtures>({
+interface Options {
+  /** what `Math.random` gives every time in the pages of a test. Without it, draws from a fixed seed */
+  draw: number | undefined
+}
+
+/**
+ * Makes chance the same on every run: in every page of the context,
+ * `Math.random` draws from a fixed seed, or gives `draw` every time when a
+ * test has to know what is drawn. Every context of the suite gets it, and
+ * nothing else in the suite touches `Math.random`.
+ */
+export const seedChance = (context: BrowserContext, draw?: number) =>
+  context.addInitScript((draw) => {
+    // mulberry32, from seed 1
+    let state = 1
+    Math.random = () => {
+      if (draw !== undefined) return draw
+      state = (state + 0x6d2b79f5) | 0
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+    }
+  }, draw)
+
+export const test = base.extend<Fixtures & Options>({
+  draw: [undefined, { option: true }],
+
+  // the context of `page`, and so of `admin`
+  context: async ({ context, draw }, use) => {
+    await seedChance(context, draw)
+    await use(context)
+  },
+
   // the app of compose.yaml this worker has to itself: app N on port 5173+N
   baseURL: async ({}, use, testInfo) => {
     await use(`http://localhost:${5174 + testInfo.parallelIndex}`)
@@ -77,8 +109,9 @@ export const test = base.extend<Fixtures>({
     await use(folder)
   },
 
-  visitor: async ({ browser, baseURL, serviceWorkers }, use) => {
+  visitor: async ({ browser, baseURL, serviceWorkers, draw }, use) => {
     const context = await browser.newContext({ baseURL, serviceWorkers })
+    await seedChance(context, draw)
     await use(await context.newPage())
     await context.close()
   },

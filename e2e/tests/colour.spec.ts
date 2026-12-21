@@ -1,5 +1,12 @@
-import { devices, type Locator, type Page } from '@playwright/test'
-import { expect, LARGE, shareLink, storePhoto, test } from './fixtures'
+import { devices, type Locator } from '@playwright/test'
+import {
+  expect,
+  LARGE,
+  seedChance,
+  shareLink,
+  storePhoto,
+  test,
+} from './fixtures'
 
 // the photos of the fixture are one flat colour each: a.jpg is tomato red,
 // b.jpg sea green and c.jpg royal blue
@@ -35,15 +42,6 @@ const paint = (canvas: Locator) =>
     }
   })
 
-/**
- * Makes the rain fall the same way every time: a drop every 0.62 s, in the
- * middle of its photo. Left to chance, no drop may land while a test looks.
- */
-const steadyRain = (page: Page) =>
-  page.addInitScript(() => {
-    Math.random = () => 0.5
-  })
-
 test('a plain link shows its photos as they are, with nothing over them', async ({
   admin,
   summer,
@@ -59,56 +57,60 @@ test('a plain link shows its photos as they are, with nothing over them', async 
   await expect(visitor.locator('canvas')).toHaveCount(0)
 })
 
-test('colour rains on the thumbnails of a monetized link', async ({
-  admin,
-  summer,
-  visitor,
-}) => {
-  await steadyRain(visitor)
-  await visitor.goto(await shareLink(admin, summer, { monetized: true }))
+// The rain falls the same way in the two tests below: a drop every 0.62 s,
+// in the middle of its photo.
+test.describe('with a steady rain', () => {
+  test.use({ draw: 0.5 })
 
-  // one canvas over each of the three thumbnails
-  await expect(visitor.locator('li canvas')).toHaveCount(3)
-  const over = (name: string) =>
-    visitor.getByRole('button', { name }).locator('canvas')
-  // it rains only on what is on screen: the photos are under the head
-  await over('a.jpg').scrollIntoViewIfNeeded()
+  test('colour rains on the thumbnails of a monetized link', async ({
+    admin,
+    summer,
+    visitor,
+  }) => {
+    await visitor.goto(await shareLink(admin, summer, { monetized: true }))
 
-  // a drop lands on each within moments, in the colour of its own photo
-  await expect
-    .poll(async () => (await paint(over('a.jpg'))).share)
-    .toBeGreaterThan(0)
-  const onRed = await paint(over('a.jpg'))
-  expect(onRed.red).toBeGreaterThan(onRed.blue + 40)
+    // one canvas over each of the three thumbnails
+    await expect(visitor.locator('li canvas')).toHaveCount(3)
+    const over = (name: string) =>
+      visitor.getByRole('button', { name }).locator('canvas')
+    // it rains only on what is on screen: the photos are under the head
+    await over('a.jpg').scrollIntoViewIfNeeded()
 
-  await expect
-    .poll(async () => (await paint(over('c.jpg'))).share)
-    .toBeGreaterThan(0)
-  const onBlue = await paint(over('c.jpg'))
-  expect(onBlue.blue).toBeGreaterThan(onBlue.red + 40)
-})
+    // a drop lands on each within moments, in the colour of its own photo
+    await expect
+      .poll(async () => (await paint(over('a.jpg'))).share)
+      .toBeGreaterThan(0)
+    const onRed = await paint(over('a.jpg'))
+    expect(onRed.red).toBeGreaterThan(onRed.blue + 40)
 
-test('the rain covers a thumbnail only in part: the photo stays black and white', async ({
-  admin,
-  summer,
-  visitor,
-}) => {
-  await steadyRain(visitor)
-  await visitor.goto(await shareLink(admin, summer, { monetized: true }))
-  const canvas = visitor
-    .getByRole('button', { name: 'a.jpg' })
-    .locator('canvas')
-  // it rains only on what is on screen: the photos are under the head
-  await canvas.scrollIntoViewIfNeeded()
+    await expect
+      .poll(async () => (await paint(over('c.jpg'))).share)
+      .toBeGreaterThan(0)
+    const onBlue = await paint(over('c.jpg'))
+    expect(onBlue.blue).toBeGreaterThan(onBlue.red + 40)
+  })
 
-  // looked at many times over three seconds, it is never all colour
-  let most = 0
-  for (let look = 0; look < 30; look++) {
-    most = Math.max(most, (await paint(canvas)).share)
-    await visitor.waitForTimeout(100)
-  }
-  expect(most).toBeGreaterThan(0)
-  expect(most).toBeLessThan(0.8)
+  test('the rain covers a thumbnail only in part: the photo stays black and white', async ({
+    admin,
+    summer,
+    visitor,
+  }) => {
+    await visitor.goto(await shareLink(admin, summer, { monetized: true }))
+    const canvas = visitor
+      .getByRole('button', { name: 'a.jpg' })
+      .locator('canvas')
+    // it rains only on what is on screen: the photos are under the head
+    await canvas.scrollIntoViewIfNeeded()
+
+    // looked at many times over three seconds, it is never all colour
+    let most = 0
+    for (let look = 0; look < 30; look++) {
+      most = Math.max(most, (await paint(canvas)).share)
+      await visitor.waitForTimeout(100)
+    }
+    expect(most).toBeGreaterThan(0)
+    expect(most).toBeLessThan(0.8)
+  })
 })
 
 test('a lamp of colour follows the mouse over the enlarged photo', async ({
@@ -171,6 +173,7 @@ test('on a phone, a wave of colour crosses the enlarged photo by itself', async 
 }) => {
   // a phone has nothing to hover with: no pointer for a lamp to follow
   const context = await browser.newContext({ ...devices['Pixel 7'], baseURL })
+  await seedChance(context)
   const phone = await context.newPage()
   await phone.goto(await shareLink(admin, summer, { monetized: true }))
   // the rain falls on the grid here too
