@@ -8,8 +8,16 @@ test('the name in the header renames the folder', async ({ admin, summer }) => {
   await name.fill('  winter  ')
   await name.press('Enter')
 
-  // saved trimmed, and still there after loading the page again
+  // trimmed in the field at once, before the backend has it
   await expect(name).toHaveValue('winter')
+  // saved: the backend is asked, since nothing on the page tells when
+  await expect
+    .poll(async () => {
+      const folder = await admin.request.get(`/api/folders/${summer.id}`)
+      return (await folder.json()).name
+    })
+    .toBe('winter')
+  // and still there after loading the page again
   await admin.reload()
   await expect(name).toHaveValue('winter')
 })
