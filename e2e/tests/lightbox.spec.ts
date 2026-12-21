@@ -115,3 +115,54 @@ test('a photo is ticked from its enlarged view, not downloaded from it', async (
     visitor.getByRole('checkbox', { name: 'Select a.jpg' }),
   ).toBeChecked()
 })
+
+// The test below holds a file of the storage until it says so. The service
+// worker of the site is kept out of it: with it, now and then a request of
+// the page goes past the test.
+test.describe('answered by the test', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('the thumbnail stands for the next photo until its large file arrives', async ({
+    summer,
+    visitor,
+  }) => {
+    const next = summer.photoIds['b.jpg']
+    // the large file of b.jpg is on its way for as long as the test says
+    let arrive = () => {}
+    const held = new Promise<void>((resolve) => (arrive = resolve))
+    await visitor.route(
+      (url) => url.pathname.endsWith(`${next}/preview.webp`),
+      async (route) => {
+        await held
+        await route.continue()
+      },
+    )
+    const dialog = visitor.getByRole('dialog')
+    const large = dialog.getByRole('img', { name: 'b.jpg' })
+    const thumbnail = dialog.locator(`img[src*="${next}/thumb.webp"]`)
+
+    await visitor.keyboard.press('ArrowRight')
+
+    // nothing of a.jpg is left, and b.jpg is there in its own shape, 2 to 3,
+    // by its thumbnail alone
+    await expect(dialog.getByRole('img', { name: 'a.jpg' })).toHaveCount(0)
+    await expect(large).toHaveCSS('opacity', '0')
+    await expect
+      .poll(() =>
+        thumbnail.evaluate(
+          (img: HTMLImageElement) => img.naturalWidth / img.naturalHeight,
+        ),
+      )
+      .toBeCloseTo(2 / 3, 1)
+    await expect
+      .poll(async () => {
+        const box = (await thumbnail.boundingBox())!
+        return box.width / box.height
+      })
+      .toBeCloseTo(2 / 3, 1)
+
+    arrive()
+
+    await expect(large).toHaveCSS('opacity', '1')
+  })
+})
