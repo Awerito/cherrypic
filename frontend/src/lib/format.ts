@@ -1,6 +1,11 @@
-/** Formats an ISO 8601 timestamp as a short date such as "6 Dec 2026". */
+import i18n from '@/i18n'
+
+/**
+ * Formats an ISO 8601 timestamp as a short date such as "6 Dec 2026", in the
+ * language of the site.
+ */
 export const formatDate = (timestamp: string) =>
-  new Date(timestamp).toLocaleDateString(undefined, {
+  new Date(timestamp).toLocaleDateString(i18n.resolvedLanguage, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

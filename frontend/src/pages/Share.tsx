@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getGallery, photoDownloadUrl, zipUrl } from '@/api/gallery'
@@ -13,7 +14,7 @@ import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid } from '@/components/PhotoGrid'
 import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
-import { formatDay, plural } from '@/lib/format'
+import { formatDay } from '@/lib/format'
 import { pesos } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 import type { Gallery as GalleryData } from '@/types/gallery'
@@ -56,6 +57,7 @@ function download(token: string, photoIds: string[]) {
  * watermarked.
  */
 export function Share() {
+  const { t } = useTranslation()
   const { token } = useParams() as { token: string }
   const [gallery, setGallery] = useState<GalleryData | null>(null)
   const [unavailable, setUnavailable] = useState(false)
@@ -78,7 +80,7 @@ export function Share() {
   if (unavailable) {
     return (
       <Page>
-        <h1 className="text-3xl">This link has expired or does not exist</h1>
+        <h1 className="text-3xl">{t('link.gone')}</h1>
       </Page>
     )
   }
@@ -108,7 +110,7 @@ export function Share() {
   const cart = {
     selectedIds: cartIds,
     onToggle: toggleInCart,
-    label: (filename: string) => `Put ${filename} in the cart`,
+    label: (filename: string) => t('link.put_in_cart', { filename }),
   }
   const inCart = (photoId: string) =>
     cartIds.has(photoId) ? ('picked' as const) : undefined
@@ -122,17 +124,15 @@ export function Share() {
     // under the top bar, which stays in view as well
     <div className="sticky top-20 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow">
       <Button variant="neutral" onClick={toggleAll}>
-        {allSelected ? 'Clear selection' : 'Select all'}
+        {allSelected ? t('link.clear_selection') : t('link.select_all')}
       </Button>
       <Button
         disabled={selectedIds.size === 0}
         onClick={() => download(token, [...selectedIds])}
       >
-        Download selected ({selectedIds.size})
+        {t('link.download_selected', { count: selectedIds.size })}
       </Button>
-      <span className="text-sm">
-        Tick the photos you want, or click one to see it bigger
-      </span>
+      <span className="text-sm">{t('link.how_to_pick')}</span>
     </div>
   )
   // the free photos, under what picks and downloads them
@@ -178,10 +178,10 @@ export function Share() {
           {free.length > 0 && (
             <section className="flex flex-col gap-4">
               <div>
-                <h2 className="text-2xl">Free samples · {free.length}</h2>
-                <p className="text-sm">
-                  Full size, full colour, no mark. Yours to keep
-                </p>
+                <h2 className="text-2xl">
+                  {t('link.samples_title', { count: free.length })}
+                </h2>
+                <p className="text-sm">{t('link.samples_text')}</p>
               </div>
               {freePhotos}
             </section>
@@ -192,14 +192,16 @@ export function Share() {
               <div>
                 <h2 className="text-2xl">
                   {free.length > 0
-                    ? `The album · ${marked.length} more`
-                    : 'The album'}
+                    ? t('link.album_title_more', { count: marked.length })
+                    : t('link.album_title')}
                 </h2>
                 {prices && (
                   <p className="text-sm">
-                    {pesos(prices.price_per_photo)} each,{' '}
-                    {prices.discount_percent}% off from {prices.discount_from}{' '}
-                    photos. Tick the ones you want to buy
+                    {t('link.prices', {
+                      price: pesos(prices.price_per_photo),
+                      percent: prices.discount_percent,
+                      from: prices.discount_from,
+                    })}
                   </p>
                 )}
               </div>
@@ -215,8 +217,8 @@ export function Share() {
                 }
               >
                 {cartIds.size === marked.length
-                  ? 'Take them all out'
-                  : `Put all ${marked.length} in the cart`}
+                  ? t('link.take_all_out')
+                  : t('link.put_all_in_cart', { count: marked.length })}
               </Button>
               {/* a photo that is not free comes in black and white, with its
                   tint apart: the colour is shown over it, a little at a time */}
@@ -262,8 +264,11 @@ export function Share() {
             gallery.monetized
               ? (photo) =>
                   photo.free
-                    ? 'free sample'
-                    : `preview · original ${photo.width} × ${photo.height} px`
+                    ? t('link.caption_sample')
+                    : t('link.caption_preview', {
+                        width: photo.width,
+                        height: photo.height,
+                      })
               : undefined
           }
           overlay={(photo) =>
@@ -294,6 +299,9 @@ interface HeadProps {
  * basics and a button for every free photo beside its cover.
  */
 function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
+  const { t, i18n } = useTranslation()
+  const photos = t('count.photos', { count: gallery.photos.length })
+  const samples = t('count.free_samples', { count: free.length })
   const cover = gallery.photos.filter((photo) =>
     gallery.cover_ids.includes(photo.id),
   )
@@ -313,16 +321,16 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
             {details.length > 0 && <p>{details.join(' · ')}</p>}
             <p>
               {gallery.monetized
-                ? `${plural(gallery.photos.length, 'photo')} · ${plural(free.length, 'free sample')}`
-                : `${plural(gallery.photos.length, 'photo')}, full size, yours to keep`}
+                ? `${photos} · ${samples}`
+                : t('link.free_summary', { count: gallery.photos.length })}
               {gallery.expires_at &&
-                ` · available until ${new Date(gallery.expires_at).toLocaleString()}`}
+                ` · ${t('link.available_until', { date: new Date(gallery.expires_at).toLocaleString(i18n.resolvedLanguage) })}`}
             </p>
             {free.length > 0 && (
               <Button className="self-start" onClick={onDownloadFree}>
                 {gallery.monetized
-                  ? `Download the ${plural(free.length, 'sample')}`
-                  : `Download all (${free.length})`}
+                  ? t('link.download_samples', { count: free.length })
+                  : t('link.download_all', { count: free.length })}
               </Button>
             )}
           </>
@@ -336,7 +344,7 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
             <CoverMosaic photos={cover} large />
             {gallery.monetized && free.length > 0 && (
               <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
-                {plural(free.length, 'free sample')}
+                {samples}
               </span>
             )}
           </div>
@@ -370,6 +378,7 @@ interface ExplainedProps {
  * get: the previews are small and marked, the originals are neither.
  */
 function Explained({ preview, sample, photos }: ExplainedProps) {
+  const { t } = useTranslation()
   const largest = photos.reduce((largest, photo) =>
     photo.width * photo.height > largest.width * largest.height
       ? photo
@@ -382,8 +391,8 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
       <figure className="flex min-w-0 flex-1 items-center gap-4">
         <img src={preview} alt="" className={example} />
         <figcaption className="text-sm">
-          <b className="block text-base">What you see here</b>A preview: small,
-          black and white, watermarked. Its colour shows through as you look
+          <b className="block text-base">{t('link.seen_title')}</b>
+          {t('link.seen_text')}
         </figcaption>
       </figure>
       <span
@@ -397,9 +406,11 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
       <figure className="flex min-w-0 flex-1 items-center gap-4">
         {sample && <img src={sample.thumb_url} alt="" className={example} />}
         <figcaption className="text-sm">
-          <b className="block text-base">What you get</b>
-          The original: up to {largest.width} × {largest.height} px, in full
-          colour, with no mark
+          <b className="block text-base">{t('link.got_title')}</b>
+          {t('link.got_text', {
+            width: largest.width,
+            height: largest.height,
+          })}
         </figcaption>
       </figure>
     </section>

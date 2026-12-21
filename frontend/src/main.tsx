@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+// before the app: its texts are ready by its first drawing
+import './i18n'
 import App from './App.tsx'
 import { startPhotoCache } from '@/lib/photoCache'
 

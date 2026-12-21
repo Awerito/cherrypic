@@ -1,0 +1,39 @@
+{
+  "kind": {
+    "free": "Gratis",
+    "monetized": "De pago"
+  },
+  "count": {
+    "photos_one": "{{count}} foto",
+    "photos_other": "{{count}} fotos",
+    "free_samples_one": "{{count}} muestra gratis",
+    "free_samples_other": "{{count}} muestras gratis"
+  },
+  "link": {
+    "gone": "Este enlace expiró o no existe",
+    "free_summary_one": "{{count}} foto, en tamaño completo, es tuya",
+    "free_summary_other": "{{count}} fotos, en tamaño completo, son tuyas",
+    "available_until": "disponible hasta el {{date}}",
+    "download_all": "Descargar todas ({{count}})",
+    "download_samples_one": "Descargar la muestra",
+    "download_samples_other": "Descargar las {{count}} muestras",
+    "select_all": "Seleccionar todas",
+    "clear_selection": "Quitar la selección",
+    "download_selected": "Descargar seleccionadas ({{count}})",
+    "how_to_pick": "Marca las fotos que quieras, o haz clic en una para verla más grande",
+    "samples_title": "Muestras gratis · {{count}}",
+    "samples_text": "Tamaño completo, a todo color, sin marca. Son tuyas",
+    "album_title": "El álbum",
+    "album_title_more": "El álbum · {{count}} más",
+    "prices": "{{price}} cada una, {{percent}}% de descuento desde {{from}} fotos. Marca las que quieras comprar",
+    "put_all_in_cart": "Agregar las {{count}} al carrito",
+    "take_all_out": "Quitar todas",
+    "put_in_cart": "Agregar {{filename}} al carrito",
+    "caption_sample": "muestra gratis",
+    "caption_preview": "vista previa · original de {{width}} × {{height}} px",
+    "seen_title": "Lo que ves aquí",
+    "seen_text": "Una vista previa: pequeña, en blanco y negro, con marca de agua. Su color se asoma mientras la miras",
+    "got_title": "Lo que recibes",
+    "got_text": "El original: hasta {{width}} × {{height}} px, a todo color, sin marca"
+  }
+}

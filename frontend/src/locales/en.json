@@ -1,0 +1,39 @@
+{
+  "kind": {
+    "free": "Free",
+    "monetized": "Monetized"
+  },
+  "count": {
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "free_samples_one": "{{count}} free sample",
+    "free_samples_other": "{{count}} free samples"
+  },
+  "link": {
+    "gone": "This link has expired or does not exist",
+    "free_summary_one": "{{count}} photo, full size, yours to keep",
+    "free_summary_other": "{{count}} photos, full size, yours to keep",
+    "available_until": "available until {{date}}",
+    "download_all": "Download all ({{count}})",
+    "download_samples_one": "Download the {{count}} sample",
+    "download_samples_other": "Download the {{count}} samples",
+    "select_all": "Select all",
+    "clear_selection": "Clear selection",
+    "download_selected": "Download selected ({{count}})",
+    "how_to_pick": "Tick the photos you want, or click one to see it bigger",
+    "samples_title": "Free samples · {{count}}",
+    "samples_text": "Full size, full colour, no mark. Yours to keep",
+    "album_title": "The album",
+    "album_title_more": "The album · {{count}} more",
+    "prices": "{{price}} each, {{percent}}% off from {{from}} photos. Tick the ones you want to buy",
+    "put_all_in_cart": "Put all {{count}} in the cart",
+    "take_all_out": "Take them all out",
+    "put_in_cart": "Put {{filename}} in the cart",
+    "caption_sample": "free sample",
+    "caption_preview": "preview · original {{width}} × {{height}} px",
+    "seen_title": "What you see here",
+    "seen_text": "A preview: small, black and white, watermarked. Its colour shows through as you look",
+    "got_title": "What you get",
+    "got_text": "The original: up to {{width}} × {{height}} px, in full colour, with no mark"
+  }
+}

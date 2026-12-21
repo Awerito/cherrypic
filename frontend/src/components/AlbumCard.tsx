@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { CoverMosaic } from '@/components/CoverMosaic'
 import { EventHead } from '@/components/EventCard'
@@ -21,6 +22,7 @@ export function Kind({
   album: Pick<Album, 'monetized'>
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
     <span
       className={cn(
@@ -29,7 +31,7 @@ export function Kind({
         className,
       )}
     >
-      {album.monetized ? 'Monetized' : 'Free'}
+      {album.monetized ? t('kind.monetized') : t('kind.free')}
     </span>
   )
 }
