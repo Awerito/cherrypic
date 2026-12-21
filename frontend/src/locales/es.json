@@ -1,4 +1,15 @@
 {
+  "common": {
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "select_all": "Seleccionar todas"
+  },
+  "language": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "English"
+  },
   "kind": {
     "free": "Gratis",
     "monetized": "De pago"
@@ -7,7 +18,30 @@
     "photos_one": "{{count}} foto",
     "photos_other": "{{count}} fotos",
     "free_samples_one": "{{count}} muestra gratis",
-    "free_samples_other": "{{count}} muestras gratis"
+    "free_samples_other": "{{count}} muestras gratis",
+    "links_one": "{{count}} enlace",
+    "links_other": "{{count}} enlaces"
+  },
+  "home": {
+    "albums": "Álbumes",
+    "more_albums": "Más álbumes",
+    "latest_event": "Último evento",
+    "see_album": "Ver el álbum",
+    "see": "Ver {{title}}"
+  },
+  "coming": {
+    "label": {
+      "soon": "Próximamente",
+      "today": "Hoy",
+      "photos_soon": "Fotos pronto"
+    },
+    "when": {
+      "in_days_one": "en {{count}} día",
+      "in_days_other": "en {{count}} días",
+      "tomorrow": "mañana",
+      "now": "fotografiando ahora",
+      "on_the_way": "en camino"
+    }
   },
   "link": {
     "gone": "Este enlace expiró o no existe",
@@ -17,7 +51,6 @@
     "download_all": "Descargar todas ({{count}})",
     "download_samples_one": "Descargar la muestra",
     "download_samples_other": "Descargar las {{count}} muestras",
-    "select_all": "Seleccionar todas",
     "clear_selection": "Quitar la selección",
     "download_selected": "Descargar seleccionadas ({{count}})",
     "how_to_pick": "Marca las fotos que quieras, o haz clic en una para verla más grande",
@@ -35,5 +68,204 @@
     "seen_text": "Una vista previa: pequeña, en blanco y negro, con marca de agua. Su color se asoma mientras la miras",
     "got_title": "Lo que recibes",
     "got_text": "El original: hasta {{width}} × {{height}} px, a todo color, sin marca"
+  },
+  "viewer": {
+    "select": "Seleccionar {{filename}}",
+    "previous": "Foto anterior",
+    "next": "Foto siguiente"
+  },
+  "cart": {
+    "label": "Carrito, {{photos}}",
+    "title": "Tu carrito",
+    "empty": "Vaciar el carrito",
+    "take_out": "Quitar {{filename}}",
+    "hint": "Marca fotos del álbum para ponerlas aquí",
+    "pick_more": "Elige {{missing}} más: una compra lleva al menos {{minimum}} fotos",
+    "to_discount_one": "{{count}} foto más y todas tienen {{percent}}% de descuento",
+    "to_discount_other": "{{count}} fotos más y todas tienen {{percent}}% de descuento",
+    "discount": "{{percent}}% de descuento en cada foto",
+    "buy": "Comprar",
+    "checkout_title": "Comprar {{photos}}",
+    "checkout_text": "{{amount}}, pagado en Flow. Recibes los originales: tamaño completo, a todo color, sin marca",
+    "email": "Tu correo, para el comprobante",
+    "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento",
+    "pay": "Pagar {{amount}} en Flow"
+  },
+  "status": {
+    "paid": "Pagado",
+    "pending": "Esperando a Flow",
+    "not_paid": "No pagado"
+  },
+  "order": {
+    "missing": "Esta compra no existe",
+    "title": "{{photos}} de {{title}}",
+    "ready": "Gracias. Tus fotos están listas. Guarda la dirección de esta página: es tu enlace a ellas, para siempre",
+    "preparing": "Gracias. Estamos preparando tus fotos",
+    "pending": "Tu pago aún no está confirmado. Esta página lo sigue: no hace falta pagar de nuevo",
+    "failed": "Flow no aceptó el pago. No se cobró nada",
+    "download_one": "Descargar la foto",
+    "download_other": "Descargar las {{count}} fotos"
+  },
+  "admin": {
+    "copy_link": "Copiar enlace",
+    "copied": "Copiado",
+    "copy_full_link": "Copiar el enlace completo",
+    "failed": "{{failed}} fallaron",
+    "upload_progress": "Progreso de la subida",
+    "on_home": "En la página de inicio",
+    "section_danger": "Peligro",
+    "event_date": "Fecha del evento",
+    "place": "Lugar",
+    "bar": {
+      "folders": "Carpetas",
+      "purchases": "Compras",
+      "home": "Página de inicio",
+      "prices": "Precios",
+      "logout": "Cerrar sesión",
+      "more": "Más"
+    },
+    "login": {
+      "password": "Contraseña de administrador",
+      "wrong": "Contraseña incorrecta",
+      "submit": "Entrar"
+    },
+    "folders": {
+      "drop": "Suelta aquí una carpeta de fotos, o haz clic para elegir una",
+      "none": "Aún no hay carpetas"
+    },
+    "card": {
+      "uploaded_of": "{{uploaded}} de {{total}} fotos",
+      "of_photos": "de {{total}} fotos",
+      "photos": "fotos",
+      "no_links": "sin enlaces",
+      "uploading": "Subiendo",
+      "to_go": "faltan {{left}}",
+      "expires": "expira el {{date}}",
+      "never_expires": "no expira",
+      "on_home": "en la página de inicio",
+      "and_more": "y {{more}} más",
+      "uploaded": "Subida el {{date}}"
+    },
+    "folder": {
+      "not_found": "Carpeta no encontrada",
+      "empty": "Las fotos aparecen aquí a medida que terminan de subir",
+      "selected": "{{selected}} de {{total}} seleccionadas",
+      "clear": "Quitar",
+      "delete_photos_one": "Eliminar {{count}} foto",
+      "delete_photos_other": "Eliminar {{count}} fotos",
+      "drop": "Suelta para agregar a {{name}}",
+      "delete_folder": "Eliminar carpeta",
+      "delete_folder_title": "¿Eliminar \"{{name}}\"?",
+      "delete_folder_text": "Sus {{photos}} fotos y todos los enlaces que la comparten se eliminan para siempre. Esto no se puede deshacer.",
+      "delete_photos_title_one": "¿Eliminar {{count}} foto?",
+      "delete_photos_title_other": "¿Eliminar {{count}} fotos?",
+      "delete_photos_text": "Se eliminan para siempre y desaparecen de todos los enlaces.",
+      "delete_photos_all": "Son todas las fotos de la carpeta, así que la carpeta también se elimina.",
+      "cannot_undo": "Esto no se puede deshacer.",
+      "section_folder": "Carpeta",
+      "section_share": "Compartir",
+      "summary": "{{photos}} · subida el {{date}}",
+      "add_photos": "+ Agregar fotos",
+      "uploading": "Subiendo {{uploaded}} de {{total}}",
+      "or_drop": "o suéltalas en cualquier parte de esta página",
+      "link_all_one": "Crear enlace a la foto",
+      "link_all_other": "Crear enlace a las {{count}} fotos",
+      "link_some_one": "Crear enlace a {{count}} foto",
+      "link_some_other": "Crear enlace a {{count}} fotos",
+      "nobody": "Nadie más puede ver esta carpeta todavía",
+      "name_label": "Nombre de la carpeta",
+      "rename": "Renombrar carpeta",
+      "name_taken": "Otra carpeta ya se llama \"{{name}}\""
+    },
+    "row": {
+      "new": "nuevo",
+      "monetized": "de pago",
+      "on_top": "arriba en la página de inicio",
+      "open": "Abrir"
+    },
+    "star": {
+      "on_cover": "En la portada: {{filename}}",
+      "cover_photo": "Foto de portada: {{filename}}"
+    },
+    "lifetime": {
+      "label": "Duración del enlace",
+      "never": "No expira",
+      "hour": "Expira en 1 hora",
+      "day": "Expira en 1 día",
+      "week": "Expira en 7 días",
+      "month": "Expira en 30 días"
+    },
+    "link": {
+      "not_found": "Enlace no encontrado",
+      "in_link": "{{included}} de {{total}} fotos en este enlace",
+      "cover_photos_one": "{{count}} foto de portada",
+      "cover_photos_other": "{{count}} fotos de portada",
+      "not_saved": "Cambios sin guardar",
+      "not_created": "Aún no creado",
+      "crumb": "enlace",
+      "crumb_new": "enlace nuevo",
+      "revoke": "Revocar enlace",
+      "revoke_title": "¿Revocar este enlace?",
+      "revoke_text": "Deja de funcionar al instante para todos los que lo tienen, y sale de la página de inicio. Esto no se puede deshacer.",
+      "leave_saved_title": "¿Salir sin guardar?",
+      "leave_new_title": "¿Salir sin crearlo?",
+      "discard_changes": "Descartar cambios",
+      "discard": "Descartar enlace",
+      "leave_saved_text": "Los cambios a este enlace no se guardaron.",
+      "leave_new_text": "Este enlace no se creó.",
+      "optional": "opcional",
+      "open": "Abrir enlace",
+      "panel": "Enlace",
+      "panel_new": "Enlace nuevo",
+      "title": "Título",
+      "keep_expires": "Sin cambios: expira el {{date}}",
+      "keep_never": "Sin cambios: no expira",
+      "monetized": "De pago: con marca de agua, sin descargas gratis",
+      "announced": "Anunciaste",
+      "publish_as": "Publicar como este evento",
+      "show_on_home": "Mostrar en la página de inicio",
+      "on_top": "Arriba, como el último evento",
+      "cover_note": "Su portada ahí: las fotos con estrella",
+      "cover_none": ". Sin ninguna, sus primeras cuatro",
+      "cover_monetized": ". En un enlace de pago son muestras gratis: limpias, y gratis de descargar",
+      "save": "Guardar cambios",
+      "create": "Crear enlace",
+      "back": "Volver a {{name}}"
+    },
+    "announce": {
+      "title": "Próximo evento",
+      "none": "Nada anunciado",
+      "edit": "Editar",
+      "announce": "Anunciar",
+      "on_top_note": "Arriba en la página de inicio hasta que lo quites, o publiques un enlace como este evento",
+      "note": "Avisa en la página de inicio que vienen las fotos de un evento",
+      "name": "Nombre",
+      "date": "Fecha",
+      "remove": "Quitar"
+    },
+    "prices": {
+      "note": "Un precio para todos los enlaces de pago. Una compra es de al menos {{minimum}} fotos",
+      "per_photo": "Precio por foto",
+      "from": "Descuento desde",
+      "discount": "Descuento",
+      "purchase_of": "Una compra de",
+      "costs": "Cuesta",
+      "too_low": "{{photos}} fotos costarían {{cost}}: Flow no acepta pagos bajo {{minimum}}",
+      "bad_discount": "El descuento parte desde al menos {{minimum}} fotos, y es menor que 100%"
+    },
+    "purchases": {
+      "paid": "{{paid}} pagadas",
+      "waiting": "{{waiting}} esperando a Flow",
+      "none": "Aún no hay compras",
+      "download": "Descargar",
+      "heads": {
+        "when": "Cuándo",
+        "album": "Álbum",
+        "photos": "Fotos",
+        "amount": "Monto",
+        "buyer": "Comprador",
+        "status": "Estado"
+      }
+    }
   }
 }

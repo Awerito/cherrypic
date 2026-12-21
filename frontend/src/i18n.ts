@@ -7,6 +7,15 @@ import es from '@/locales/es.json'
 /** the languages the site is written in. The first one is the default */
 export const LANGUAGES = ['es', 'en'] as const
 
+/** where the browser keeps the language a visitor chose by hand */
+const CHOSEN = 'language'
+
+/** Puts the site in a language, and keeps it for the next visits. */
+export function chooseLanguage(language: (typeof LANGUAGES)[number]) {
+  localStorage.setItem(CHOSEN, language)
+  i18n.changeLanguage(language)
+}
+
 await i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -20,6 +29,7 @@ await i18n
     detection: {
       // the language a visitor chose by hand, or else that of their browser
       order: ['localStorage', 'navigator'],
+      lookupLocalStorage: CHOSEN,
       // the language of the browser is read on every visit, never kept
       caches: [],
     },

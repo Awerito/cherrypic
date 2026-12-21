@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { LanguageMenu } from '@/components/LanguageMenu'
 import { Logo } from '@/components/Logo'
 
 /**
@@ -13,7 +14,10 @@ export function TopBar({ children }: { children?: ReactNode }) {
       <Link to="/" className="text-2xl font-heading">
         <Logo />
       </Link>
-      {children}
+      <div className="flex items-center gap-3">
+        <LanguageMenu />
+        {children}
+      </div>
     </header>
   )
 }

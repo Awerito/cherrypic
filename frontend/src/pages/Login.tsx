@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { login } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 export function Login() {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [wrongPassword, setWrongPassword] = useState(false)
   const navigate = useNavigate()
@@ -35,7 +37,7 @@ export function Login() {
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Admin password</Label>
+              <Label htmlFor="password">{t('admin.login.password')}</Label>
               <Input
                 id="password"
                 type="password"
@@ -49,11 +51,11 @@ export function Login() {
               />
               {wrongPassword && (
                 <p role="alert" className="text-sm font-heading text-red-600">
-                  Wrong password
+                  {t('admin.login.wrong')}
                 </p>
               )}
             </div>
-            <Button type="submit">Log in</Button>
+            <Button type="submit">{t('admin.login.submit')}</Button>
           </form>
         </CardContent>
       </Card>

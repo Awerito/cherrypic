@@ -1,25 +1,30 @@
 import { ShoppingCart, X } from 'lucide-react'
+import type { TFunction } from 'i18next'
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
 import { createOrder } from '@/api/orders'
 import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { plural } from '@/lib/format'
 import { MINIMUM_PHOTOS, pesos, total } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 import type { Prices } from '@/types/order'
 import type { GalleryPhoto } from '@/types/photo'
 
 /** How a cart stands: what it costs, and what is still missing. */
-function standing(prices: Prices, count: number) {
+function standing(prices: Prices, count: number, t: TFunction) {
   const toDiscount = prices.discount_from - count
+  const percent = prices.discount_percent
   const note =
     count < MINIMUM_PHOTOS
-      ? `Pick ${MINIMUM_PHOTOS - count} more: a purchase holds ${MINIMUM_PHOTOS} photos at least`
+      ? t('cart.pick_more', {
+          missing: MINIMUM_PHOTOS - count,
+          minimum: MINIMUM_PHOTOS,
+        })
       : toDiscount > 0
-        ? `${plural(toDiscount, 'photo')} more and every one is ${prices.discount_percent}% off`
-        : `${prices.discount_percent}% off every photo`
+        ? t('cart.to_discount', { count: toDiscount, percent })
+        : t('cart.discount', { percent })
   return {
     amount: total(prices, count),
     note,
@@ -74,7 +79,9 @@ interface CartButtonProps {
 
 /** The cart in the top bar: what it holds and costs. It opens the drawer. */
 export function CartButton({ prices, count, onOpen }: CartButtonProps) {
-  const { amount, note, discounted } = standing(prices, count)
+  const { t } = useTranslation()
+  const { amount, note, discounted } = standing(prices, count, t)
+  const photos = t('count.photos', { count })
   return (
     <div className="flex items-center gap-3">
       {/* not on a phone, where the bar has room for the button alone: the
@@ -91,10 +98,10 @@ export function CartButton({ prices, count, onOpen }: CartButtonProps) {
         variant={count ? 'default' : 'neutral'}
         onClick={onOpen}
         title={note}
-        aria-label={`Cart, ${plural(count, 'photo')}`}
+        aria-label={t('cart.label', { photos })}
       >
         <ShoppingCart />
-        <b>{plural(count, 'photo')}</b>
+        <b>{photos}</b>
         {count > 0 && (
           <span className="border-l-2 border-border pl-2">{pesos(amount)}</span>
         )}
@@ -127,8 +134,10 @@ export function CartDrawer({
   onClose,
 }: CartDrawerProps) {
   const [buying, setBuying] = useState(false)
+  const { t } = useTranslation()
   const count = photos.length
-  const { amount, note, ready, discounted } = standing(prices, count)
+  const { amount, note, ready, discounted } = standing(prices, count, t)
+  const counted = t('count.photos', { count })
   return (
     // a click on the dim backdrop, outside the drawer, closes it
     <div
@@ -137,11 +146,11 @@ export function CartDrawer({
     >
       <aside className="absolute inset-y-0 right-0 flex w-96 max-w-full flex-col gap-4 overflow-x-hidden border-l-2 border-border bg-secondary-background p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl">Your cart</h2>
+          <h2 className="text-2xl">{t('cart.title')}</h2>
           <Button
             variant="neutral"
             size="icon"
-            aria-label="Close"
+            aria-label={t('common.close')}
             onClick={onClose}
           >
             <X />
@@ -150,13 +159,13 @@ export function CartDrawer({
         {count ? (
           <>
             <div className="flex items-baseline justify-between text-sm">
-              <span>{plural(count, 'photo')}</span>
+              <span>{counted}</span>
               <button
                 type="button"
                 onClick={onEmpty}
                 className="cursor-pointer text-xs underline"
               >
-                Empty the cart
+                {t('cart.empty')}
               </button>
             </div>
             <ul className="grid grid-cols-4 gap-3 overflow-y-auto">
@@ -167,7 +176,9 @@ export function CartDrawer({
                       preview cannot hide */}
                   <button
                     type="button"
-                    aria-label={`Take ${photo.filename} out`}
+                    aria-label={t('cart.take_out', {
+                      filename: photo.filename,
+                    })}
                     onClick={() => onRemove(photo.id)}
                     className="group relative block w-full cursor-pointer overflow-hidden rounded-base border-2 border-border"
                   >
@@ -185,19 +196,19 @@ export function CartDrawer({
             </ul>
           </>
         ) : (
-          <p className="text-sm">Tick photos of the album to put them here</p>
+          <p className="text-sm">{t('cart.hint')}</p>
         )}
         <span className="grow" />
         <Meter prices={prices} count={count} />
         <p className="text-sm">{note}</p>
         <div className="flex items-center gap-3">
           <b className="text-2xl">
-            {plural(count, 'photo')} · {pesos(amount)}
+            {counted} · {pesos(amount)}
           </b>
           {discounted && <Sticker prices={prices} />}
         </div>
         <Button disabled={!ready} onClick={() => setBuying(true)}>
-          Buy
+          {t('cart.buy')}
         </Button>
       </aside>
       {buying && (
@@ -221,6 +232,7 @@ interface CheckoutProps {
 
 /** What is asked before going to Flow: where to send the receipt. */
 function Checkout({ token, photoIds, amount, onCancel }: CheckoutProps) {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [failed, setFailed] = useState(false)
   const [sending, setSending] = useState(false)
@@ -246,14 +258,16 @@ function Checkout({ token, photoIds, amount, onCancel }: CheckoutProps) {
   }
 
   return (
-    <Modal title={`Buy ${plural(photoIds.length, 'photo')}`} onClose={onCancel}>
+    <Modal
+      title={t('cart.checkout_title', {
+        photos: t('count.photos', { count: photoIds.length }),
+      })}
+      onClose={onCancel}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <p>
-          {pesos(amount)}, paid at Flow. You get the originals: full size, full
-          colour, no mark
-        </p>
+        <p>{t('cart.checkout_text', { amount: pesos(amount) })}</p>
         <label className="flex flex-col gap-1 text-sm">
-          Your email, for the receipt
+          {t('cart.email')}
           <Input
             type="email"
             required
@@ -262,17 +276,13 @@ function Checkout({ token, photoIds, amount, onCancel }: CheckoutProps) {
             onChange={(event) => setEmail(event.target.value)}
           />
         </label>
-        {failed && (
-          <p className="text-sm text-chart-2">
-            The payment could not be opened. Try again in a moment
-          </p>
-        )}
+        {failed && <p className="text-sm text-chart-2">{t('cart.failed')}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="neutral" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={sending}>
-            Pay {pesos(amount)} at Flow
+            {t('cart.pay', { amount: pesos(amount) })}
           </Button>
         </div>
       </form>

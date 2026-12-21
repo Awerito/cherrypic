@@ -1,13 +1,23 @@
 import { Settings } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+interface MenuProps {
+  /** what the button is called, read aloud. "More" when not given */
+  label?: string
+  /** what the button shows. A gear when not given */
+  trigger?: ReactNode
+  children: ReactNode
+}
+
 /**
- * A gear that opens a list of actions under it. A click anywhere, an action
- * included, or Esc closes it.
+ * A button, a gear unless told otherwise, that opens a list of actions
+ * under it. A click anywhere, an action included, or Esc closes it.
  */
-export function Menu({ children }: { children: ReactNode }) {
+export function Menu({ label, trigger, children }: MenuProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const gear = useRef<HTMLButtonElement>(null)
 
@@ -34,13 +44,13 @@ export function Menu({ children }: { children: ReactNode }) {
       <Button
         ref={gear}
         variant="neutral"
-        size="icon"
-        aria-label="More"
+        size={trigger ? 'default' : 'icon'}
+        aria-label={label ?? t('admin.bar.more')}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="[&_svg]:size-5"
+        className={cn(trigger ? 'px-3' : '[&_svg]:size-5')}
       >
-        <Settings />
+        {trigger ?? <Settings />}
       </Button>
       {open && (
         <div

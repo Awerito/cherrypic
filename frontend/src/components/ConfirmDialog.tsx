@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
 
@@ -20,13 +21,14 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation()
   return (
     <Modal title={title} onClose={onCancel}>
       <div>{children}</div>
       <div className="flex justify-end gap-3">
         {/* focus starts on the safe choice */}
         <Button variant="neutral" autoFocus onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button variant="danger" onClick={onConfirm}>
           {confirmLabel}

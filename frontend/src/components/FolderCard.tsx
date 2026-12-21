@@ -1,9 +1,11 @@
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { CoverMosaic } from '@/components/CoverMosaic'
 import { HomeBookmark } from '@/components/HomeBookmark'
 import { UploadLine } from '@/components/UploadLine'
 import { isRunning, type Upload } from '@/hooks/useUploads'
-import { formatDate, plural } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { PLACES } from '@/lib/mosaic'
 import type { CoverPhoto, Folder } from '@/types/folder'
 import type { Share } from '@/types/share'
@@ -22,12 +24,16 @@ function coverPhotos(folder: Folder, upload?: Upload): CoverPhoto[] {
   return [...folder.cover, ...fresh].slice(0, PLACES)
 }
 
-const describeShare = (share: Share) =>
-  plural(share.photo_count, 'photo') +
-  (share.expires_at
-    ? `, expires ${formatDate(share.expires_at)}`
-    : ', never expires') +
-  (share.on_home ? ', on the home page' : '')
+const describeShare = (share: Share, t: TFunction) =>
+  [
+    t('count.photos', { count: share.photo_count }),
+    share.expires_at
+      ? t('admin.card.expires', { date: formatDate(share.expires_at) })
+      : t('admin.card.never_expires'),
+    share.on_home && t('admin.card.on_home'),
+  ]
+    .filter(Boolean)
+    .join(', ')
 
 interface FolderCardProps {
   folder: Folder
@@ -41,14 +47,18 @@ interface FolderCardProps {
  * photos on hover or keyboard focus.
  */
 export function FolderCard({ folder, upload }: FolderCardProps) {
+  const { t } = useTranslation()
   const uploading = upload !== undefined && isRunning(upload)
   const count = uploading
-    ? `${upload.uploaded} of ${upload.total} photos`
-    : plural(folder.photo_count, 'photo')
+    ? t('admin.card.uploaded_of', {
+        uploaded: upload.uploaded,
+        total: upload.total,
+      })
+    : t('count.photos', { count: folder.photo_count })
   const links =
     folder.shares.length === 0
-      ? 'no links'
-      : plural(folder.shares.length, 'link')
+      ? t('admin.card.no_links')
+      : t('count.links', { count: folder.shares.length })
   const cover = coverPhotos(folder, upload)
 
   return (
@@ -74,26 +84,38 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
           <p className="text-4xl leading-none font-heading">
             {uploading ? upload.uploaded : folder.photo_count}
             <span className="ml-1 text-xs font-base">
-              {uploading ? `of ${upload.total} photos` : 'photos'}
+              {uploading
+                ? t('admin.card.of_photos', { total: upload.total })
+                : t('admin.card.photos')}
             </span>
           </p>
           <ul className="flex flex-col gap-0.5 text-xs">
             {uploading && (
               <li>
-                <b>Uploading</b>,{' '}
-                {upload.total - upload.uploaded - upload.failed} to go
+                <b>{t('admin.card.uploading')}</b>,{' '}
+                {t('admin.card.to_go', {
+                  left: upload.total - upload.uploaded - upload.failed,
+                })}
               </li>
             )}
             <li>
               <b className="first-letter:uppercase">{links}</b>
             </li>
             {folder.shares.slice(0, LISTED_SHARES).map((share) => (
-              <li key={share.id}>{describeShare(share)}</li>
+              <li key={share.id}>{describeShare(share, t)}</li>
             ))}
             {folder.shares.length > LISTED_SHARES && (
-              <li>and {folder.shares.length - LISTED_SHARES} more</li>
+              <li>
+                {t('admin.card.and_more', {
+                  more: folder.shares.length - LISTED_SHARES,
+                })}
+              </li>
             )}
-            <li>Uploaded {formatDate(folder.created_at)}</li>
+            <li>
+              {t('admin.card.uploaded', {
+                date: formatDate(folder.created_at),
+              })}
+            </li>
           </ul>
         </div>
 
@@ -105,7 +127,7 @@ export function FolderCard({ folder, upload }: FolderCardProps) {
         <span className="text-xs whitespace-nowrap">
           {upload && upload.failed > 0 && (
             <span className="font-heading text-red-600">
-              {upload.failed} failed ·{' '}
+              {t('admin.failed', { failed: upload.failed })} ·{' '}
             </span>
           )}
           {links} · {formatDate(folder.created_at)}

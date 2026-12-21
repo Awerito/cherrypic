@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getPrices, setPrices } from '@/api/prices'
 import { Modal } from '@/components/Modal'
 import { Button } from '@/components/ui/button'
@@ -49,19 +51,23 @@ function Field({
 }
 
 /** Why prices cannot be saved, as the backend would refuse them. */
-function refusal(prices: Prices): string | null {
+function refusal(prices: Prices, t: TFunction): string | null {
   const low = [MINIMUM_PHOTOS, prices.discount_from].find(
     (photos) => total(prices, photos) < MINIMUM_AMOUNT,
   )
   if (low !== undefined)
-    return `${low} photos would cost ${pesos(total(prices, low))}: Flow takes no payment under ${pesos(MINIMUM_AMOUNT)}`
+    return t('admin.prices.too_low', {
+      photos: low,
+      cost: pesos(total(prices, low)),
+      minimum: pesos(MINIMUM_AMOUNT),
+    })
   if (
     prices.price_per_photo < 1 ||
     prices.discount_from < MINIMUM_PHOTOS ||
     prices.discount_percent < 0 ||
     prices.discount_percent > 99
   )
-    return `The discount starts at ${MINIMUM_PHOTOS} photos at least, and is under 100%`
+    return t('admin.prices.bad_discount', { minimum: MINIMUM_PHOTOS })
   return null
 }
 
@@ -70,6 +76,7 @@ function refusal(prices: Prices): string | null {
  * opened from. Shows what a buyer would pay while the prices are changed.
  */
 export function PricesDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   // as the server has them, and as the form holds them
   const [saved, setSaved] = useState<Prices | null>(null)
   const [prices, setFields] = useState<Prices | null>(null)
@@ -91,7 +98,7 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
     setFields(kept)
   }
 
-  const refused = prices && refusal(prices)
+  const refused = prices && refusal(prices, t)
   const changed = JSON.stringify(prices) !== JSON.stringify(saved)
   // the fewest photos, the most without the discount, the fewest with it,
   // and twice that
@@ -107,10 +114,9 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
     ].filter((photos) => photos >= MINIMUM_PHOTOS)
 
   return (
-    <Modal title="Prices" onClose={onClose} dismissible>
+    <Modal title={t('admin.bar.prices')} onClose={onClose} dismissible>
       <p className="text-sm">
-        One price for every monetized link. A purchase is of {MINIMUM_PHOTOS}{' '}
-        photos at least
+        {t('admin.prices.note', { minimum: MINIMUM_PHOTOS })}
       </p>
       {prices && sizes && (
         <>
@@ -119,28 +125,28 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
             className="flex flex-wrap items-end gap-3"
           >
             <Field
-              label="Price per photo"
+              label={t('admin.prices.per_photo')}
               value={prices.price_per_photo}
               onChange={(price_per_photo) => set({ price_per_photo })}
               before="$"
               className="w-36"
             />
             <Field
-              label="Discount from"
+              label={t('admin.prices.from')}
               value={prices.discount_from}
               onChange={(discount_from) => set({ discount_from })}
-              after="photos"
+              after={t('admin.card.photos')}
               className="w-36"
             />
             <Field
-              label="Discount"
+              label={t('admin.prices.discount')}
               value={prices.discount_percent}
               onChange={(discount_percent) => set({ discount_percent })}
               after="%"
               className="w-28"
             />
             <Button type="submit" disabled={!!refused || !changed}>
-              Save
+              {t('common.save')}
             </Button>
           </form>
           {/* what a buyer pays, as the prices stand in the form */}
@@ -148,10 +154,10 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
             <thead>
               <tr className="text-left text-xs">
                 <th className="border-b-2 border-border pb-1 font-heading">
-                  A purchase of
+                  {t('admin.prices.purchase_of')}
                 </th>
                 <th className="border-b-2 border-border pb-1 text-right font-heading">
-                  Costs
+                  {t('admin.prices.costs')}
                 </th>
               </tr>
             </thead>
@@ -164,7 +170,7 @@ export function PricesDialog({ onClose }: { onClose: () => void }) {
                     className={cn(cost < MINIMUM_AMOUNT && 'bg-chart-2/30')}
                   >
                     <td className="border-b border-border/30 py-1.5">
-                      {photos} photos
+                      {t('count.photos', { count: photos })}
                       {photos >= prices.discount_from &&
                         prices.discount_percent > 0 && (
                           <span className="ml-2 rounded-base border-2 border-border bg-chart-3 px-1 text-xs">

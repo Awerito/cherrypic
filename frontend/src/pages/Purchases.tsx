@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { orderUrl } from '@/api/orders'
 import { listPurchases } from '@/api/purchases'
 import { useCopyLink } from '@/components/CopyLink'
@@ -8,28 +9,30 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { pesos } from '@/lib/pricing'
 import type { Purchase } from '@/types/order'
 
-const when = (timestamp: string) =>
-  new Date(timestamp).toLocaleString(undefined, {
+const when = (timestamp: string, language?: string) =>
+  new Date(timestamp).toLocaleString(language, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   })
 
-const HEADS = ['When', 'Album', 'Photos', 'Amount', 'Buyer', 'Status', '']
+/** the columns that have a name, as the dictionary knows them */
+const HEADS = ['when', 'album', 'photos', 'amount', 'buyer', 'status'] as const
 // the columns of numbers line up on the right
-const NUMBERS = new Set(['Photos', 'Amount'])
+const NUMBERS = new Set<string>(['photos', 'amount'])
 
 /**
  * What the admin does with a purchase: copy the link of its page, to hand
  * it again to a buyer who lost it, and download what was paid for.
  */
 function Actions({ purchase }: { purchase: Purchase }) {
+  const { t } = useTranslation()
   const { copied, copy } = useCopyLink(orderUrl(purchase.token))
   return (
     <span className="flex justify-end gap-2">
       <Button variant="neutral" size="xs" onClick={copy}>
-        {copied ? 'Copied' : 'Copy link'}
+        {copied ? t('admin.copied') : t('admin.copy_link')}
       </Button>
       {purchase.download_url && (
         <a
@@ -37,7 +40,7 @@ function Actions({ purchase }: { purchase: Purchase }) {
           className={buttonVariants({ variant: 'neutral', size: 'xs' })}
         >
           <Download />
-          Download
+          {t('admin.purchases.download')}
         </a>
       )}
     </span>
@@ -46,6 +49,7 @@ function Actions({ purchase }: { purchase: Purchase }) {
 
 /** Every purchase, paid or not, the newest first, and what was collected. */
 export function Purchases() {
+  const { t, i18n } = useTranslation()
   const [purchases, setPurchases] = useState<Purchase[] | null>(null)
 
   useEffect(() => {
@@ -59,16 +63,17 @@ export function Purchases() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl">Purchases</h1>
+      <h1 className="text-3xl">{t('admin.bar.purchases')}</h1>
       <p>
         <b>
-          {paid.length} paid · {pesos(collected)}
+          {t('admin.purchases.paid', { paid: paid.length })} ·{' '}
+          {pesos(collected)}
         </b>
-        {waiting > 0 && ` · ${waiting} waiting for Flow`}
+        {waiting > 0 && ` · ${t('admin.purchases.waiting', { waiting })}`}
       </p>
       <div className="overflow-hidden rounded-base border-2 border-border bg-secondary-background shadow-shadow">
         {purchases.length === 0 ? (
-          <p className="p-4">No purchases yet</p>
+          <p className="p-4">{t('admin.purchases.none')}</p>
         ) : (
           <table className="w-full border-collapse text-sm">
             <thead>
@@ -78,9 +83,11 @@ export function Purchases() {
                     key={head}
                     className={`border-b-2 border-border px-3 py-2 font-heading ${NUMBERS.has(head) ? 'text-right' : ''}`}
                   >
-                    {head}
+                    {t(`admin.purchases.heads.${head}`)}
                   </th>
                 ))}
+                {/* over the buttons of each purchase */}
+                <th className="border-b-2 border-border" />
               </tr>
             </thead>
             <tbody>
@@ -90,7 +97,7 @@ export function Purchases() {
                   className="border-b border-border/30 last:border-0"
                 >
                   <td className="px-3 py-2 whitespace-nowrap">
-                    {when(purchase.created_at)}
+                    {when(purchase.created_at, i18n.resolvedLanguage)}
                   </td>
                   <td className="px-3 py-2 font-heading">{purchase.title}</td>
                   <td className="px-3 py-2 text-right tabular-nums">

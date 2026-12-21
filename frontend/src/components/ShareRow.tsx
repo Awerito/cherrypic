@@ -1,8 +1,9 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { shareUrl } from '@/api/shares'
 import { LinkPath, useCopyLink } from '@/components/CopyLink'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { formatDate, plural } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import type { Share } from '@/types/share'
 
 interface ShareRowProps {
@@ -19,6 +20,7 @@ interface ShareRowProps {
  * URL, and "Open" leads to the page that changes the link.
  */
 export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
+  const { t } = useTranslation()
   const { copied, copy } = useCopyLink(shareUrl(share))
 
   return (
@@ -29,7 +31,7 @@ export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
       <LinkPath link={share} onCopy={copy}>
         {isNew && (
           <span className="mr-1.5 inline-block rounded-base border-2 border-border bg-main px-1 no-underline">
-            new
+            {t('admin.row.new')}
           </span>
         )}
       </LinkPath>
@@ -40,35 +42,35 @@ export function ShareRow({ share, isNew, onHover }: ShareRowProps) {
             {' · '}
           </>
         )}
-        {plural(share.photo_count, 'photo')}
+        {t('count.photos', { count: share.photo_count })}
         {' · '}
         {share.expires_at
-          ? `expires ${formatDate(share.expires_at)}`
-          : 'never expires'}
+          ? t('admin.card.expires', { date: formatDate(share.expires_at) })
+          : t('admin.card.never_expires')}
         {share.monetized && (
           <>
             {' · '}
-            <b>monetized</b>
+            <b>{t('admin.row.monetized')}</b>
           </>
         )}
         {share.on_home && (
           <>
             {' · '}
             <b>
-              {share.on_top ? 'on top of the home page' : 'on the home page'}
+              {share.on_top ? t('admin.row.on_top') : t('admin.card.on_home')}
             </b>
           </>
         )}
       </span>
       <span className="flex gap-2">
         <Button variant="neutral" size="xs" onClick={copy}>
-          {copied ? 'Copied' : 'Copy link'}
+          {copied ? t('admin.copied') : t('admin.copy_link')}
         </Button>
         <Link
           to={`links/${share.id}`}
           className={buttonVariants({ variant: 'neutral', size: 'xs' })}
         >
-          Open
+          {t('admin.row.open')}
         </Link>
       </span>
     </li>

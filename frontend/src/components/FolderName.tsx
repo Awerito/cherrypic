@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
 
 interface FolderNameProps {
@@ -17,6 +18,7 @@ interface FolderNameProps {
  */
 export function FolderName({ name, onRename }: FolderNameProps) {
   // why the last rename was refused, until the field is touched again
+  const { t } = useTranslation()
   const [refusal, setRefusal] = useState<string | null>(null)
 
   async function save(field: HTMLInputElement) {
@@ -29,7 +31,7 @@ export function FolderName({ name, onRename }: FolderNameProps) {
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 409)) throw error
       field.value = name
-      setRefusal(`Another folder is already called "${typed}"`)
+      setRefusal(t('admin.folder.name_taken', { name: typed }))
     }
   }
 
@@ -39,8 +41,8 @@ export function FolderName({ name, onRename }: FolderNameProps) {
         // a new name from outside starts the field over
         key={name}
         defaultValue={name}
-        aria-label="Folder name"
-        title="Rename folder"
+        aria-label={t('admin.folder.name_label')}
+        title={t('admin.folder.rename')}
         maxLength={200}
         // a name is not prose: no red underline for words off the dictionary
         spellCheck={false}

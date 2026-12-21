@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 interface CoverStarProps {
@@ -16,6 +17,7 @@ interface CoverStarProps {
  * pointed out.
  */
 export function CoverStar({ filename, starred, onToggle }: CoverStarProps) {
+  const { t } = useTranslation()
   const look = cn(
     'grid size-7 place-items-center border-2 border-border',
     starred
@@ -29,7 +31,7 @@ export function CoverStar({ filename, starred, onToggle }: CoverStarProps) {
     return (
       <span
         role="img"
-        aria-label={`On the cover: ${filename}`}
+        aria-label={t('admin.star.on_cover', { filename })}
         className={look}
       >
         {star}
@@ -39,7 +41,7 @@ export function CoverStar({ filename, starred, onToggle }: CoverStarProps) {
   return (
     <button
       type="button"
-      aria-label={`Cover photo: ${filename}`}
+      aria-label={t('admin.star.cover_photo', { filename })}
       aria-pressed={starred}
       onClick={onToggle}
       className={cn(look, 'cursor-pointer')}

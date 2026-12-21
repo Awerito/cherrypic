@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next'
 import { useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 import { rangeToToggle } from '@/lib/selection'
 import { cn } from '@/lib/utils'
@@ -19,8 +21,11 @@ export interface Selection {
 }
 
 /** the name of the tick of a photo */
-export const tickLabel = (selection: Selection, filename: string) =>
-  selection.label?.(filename) ?? `Select ${filename}`
+export const tickLabel = (
+  selection: Selection,
+  filename: string,
+  t: TFunction,
+) => selection.label?.(filename) ?? t('viewer.select', { filename })
 
 export interface PhotoGridProps<P extends Photo> {
   photos: P[]
@@ -59,6 +64,7 @@ export function PhotoGrid<P extends Photo>({
   corner,
   rowHeight = 'h-48',
 }: PhotoGridProps<P>) {
+  const { t } = useTranslation()
   // the position ticked last, where a shift-click's range starts
   const lastTicked = useRef<number | null>(null)
   // whether shift was held as the tick being made was pressed
@@ -118,7 +124,7 @@ export function PhotoGrid<P extends Photo>({
             </button>
             {selection && (
               <Checkbox
-                aria-label={tickLabel(selection, photo.filename)}
+                aria-label={tickLabel(selection, photo.filename, t)}
                 checked={selection.selectedIds.has(photo.id)}
                 // shift is read as the press starts: the change comes after
                 onPointerDown={(event) => (shifted.current = event.shiftKey)}

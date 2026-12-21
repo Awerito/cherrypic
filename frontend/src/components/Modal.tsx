@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -18,6 +19,7 @@ export function Modal({
   dismissible?: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <dialog
       // a native modal dialog brings the backdrop, focus trap and Esc to close
@@ -40,7 +42,7 @@ export function Modal({
             <Button
               variant="neutral"
               size="icon-xs"
-              aria-label="Close"
+              aria-label={t('common.close')}
               onClick={onClose}
             >
               <X />

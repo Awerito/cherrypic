@@ -1,4 +1,5 @@
 import { House } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 /** shape of a ribbon bookmark: a rectangle with a notch cut out of its bottom */
 const NOTCHED = '[clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]'
@@ -8,11 +9,12 @@ const NOTCHED = '[clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]'
  * folder that has a link on the public home page.
  */
 export function HomeBookmark() {
+  const { t } = useTranslation()
   return (
     // the outer shape is the black outline, the inner one the blue fill
     <span
       role="img"
-      aria-label="On the home page"
+      aria-label={t('admin.on_home')}
       className={`absolute top-0 left-4 h-11 w-8 bg-border ${NOTCHED}`}
     >
       <span

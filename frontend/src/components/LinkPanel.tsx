@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { shareUrl } from '@/api/shares'
 import { LinkPath, useCopyLink } from '@/components/CopyLink'
 import { LifetimeSelect } from '@/components/LifetimeSelect'
@@ -38,10 +39,11 @@ const tick = 'flex cursor-pointer items-center gap-2 text-xs'
 
 /** A field of the panel under its label. Every one of them may stay empty. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <label className="flex flex-col gap-1 text-xs">
       <span>
-        {label} <span className="opacity-60">optional</span>
+        {label} <span className="opacity-60">{t('admin.link.optional')}</span>
       </span>
       {children}
     </label>
@@ -50,12 +52,13 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /** The address of a link: to copy, or to open as a visitor gets it. */
 function Address({ link }: { link: Share }) {
+  const { t } = useTranslation()
   const { copied, copy } = useCopyLink(shareUrl(link))
   return (
     <>
       <LinkPath link={link} onCopy={copy} />
       <Button variant="neutral" onClick={copy}>
-        {copied ? 'Copied' : 'Copy link'}
+        {copied ? t('admin.copied') : t('admin.copy_link')}
       </Button>
       {/* the page a visitor gets, in a tab of its own */}
       <a
@@ -64,7 +67,7 @@ function Address({ link }: { link: Share }) {
         rel="noreferrer"
         className={buttonVariants({ variant: 'neutral' })}
       >
-        Open link
+        {t('admin.link.open')}
       </a>
     </>
   )
@@ -85,14 +88,17 @@ export function LinkPanel({
   onLeave,
   onRevoke,
 }: LinkPanelProps) {
+  const { t } = useTranslation()
   const set = (fields: Partial<LinkDraft>) => onChange({ ...draft, ...fields })
 
   return (
     <Panel>
-      <PanelSection title={link ? 'Link' : 'New link'}>
+      <PanelSection
+        title={link ? t('admin.link.panel') : t('admin.link.panel_new')}
+      >
         {/* a link has an address to copy only once it exists */}
         {link && <Address link={link} />}
-        <Field label="Title">
+        <Field label={t('admin.link.title')}>
           <Input
             value={draft.title}
             // what the link goes by while it has no title
@@ -107,8 +113,10 @@ export function LinkPanel({
           keep={
             link
               ? link.expires_at
-                ? `Unchanged: expires ${formatDate(link.expires_at)}`
-                : 'Unchanged: never expires'
+                ? t('admin.link.keep_expires', {
+                    date: formatDate(link.expires_at),
+                  })
+                : t('admin.link.keep_never')
               : undefined
           }
         />
@@ -118,16 +126,16 @@ export function LinkPanel({
             onCheckedChange={(checked) => set({ monetized: checked === true })}
             className="size-5 bg-secondary-background"
           />
-          Monetized: watermarked, no free downloads
+          {t('admin.link.monetized')}
         </label>
       </PanelSection>
 
-      <PanelSection title="Home page">
+      <PanelSection title={t('admin.bar.home')}>
         {/* offered until this link takes it */}
         {announcement && !draft.endsAnnouncement && (
           <div className="flex flex-col items-start gap-1.5 rounded-base border-2 border-border bg-chart-3 p-2 text-black">
             <span className="text-xs">
-              You announced <b>{announcement.name}</b>
+              {t('admin.link.announced')} <b>{announcement.name}</b>
               {announcement.event_date &&
                 ` · ${formatDay(announcement.event_date)}`}
             </span>
@@ -135,7 +143,7 @@ export function LinkPanel({
               size="xs"
               onClick={() => onChange(publishedAs(draft, announcement))}
             >
-              Publish as this event
+              {t('admin.link.publish_as')}
             </Button>
           </div>
         )}
@@ -147,7 +155,7 @@ export function LinkPanel({
             }
             className="size-5 bg-secondary-background"
           />
-          Show on the home page
+          {t('admin.link.show_on_home')}
         </label>
         <label className={tick}>
           <Checkbox
@@ -157,18 +165,18 @@ export function LinkPanel({
             }
             className="size-5 bg-secondary-background"
           />
-          On top, as the latest event
+          {t('admin.link.on_top')}
         </label>
         {draft.onHome && (
           <>
-            <Field label="Date of the event">
+            <Field label={t('admin.event_date')}>
               <Input
                 type="date"
                 value={draft.eventDate}
                 onChange={(event) => set({ eventDate: event.target.value })}
               />
             </Field>
-            <Field label="Place">
+            <Field label={t('admin.place')}>
               <Input
                 value={draft.place}
                 maxLength={200}
@@ -178,10 +186,9 @@ export function LinkPanel({
           </>
         )}
         <p className="text-xs">
-          Its cover there: the photos with a star
-          {draft.coverIds.length === 0 && '. With none, its first four'}
-          {draft.monetized &&
-            '. In a monetized link they are free samples: clean, and free to download'}
+          {t('admin.link.cover_note')}
+          {draft.coverIds.length === 0 && t('admin.link.cover_none')}
+          {draft.monetized && t('admin.link.cover_monetized')}
         </p>
       </PanelSection>
 
@@ -191,18 +198,20 @@ export function LinkPanel({
           disabled={!unsaved || draft.photoIds.length === 0}
           onClick={onKeep}
         >
-          {link ? 'Save changes' : 'Create link'}
+          {link ? t('admin.link.save') : t('admin.link.create')}
         </Button>
         <Button variant="neutral" onClick={onLeave}>
-          {unsaved ? 'Cancel' : `Back to ${folderName}`}
+          {unsaved
+            ? t('common.cancel')
+            : t('admin.link.back', { name: folderName })}
         </Button>
       </PanelSection>
 
       {/* only a link that exists can be revoked */}
       {link && (
-        <PanelSection title="Danger" danger>
+        <PanelSection title={t('admin.section_danger')} danger>
           <Button variant="danger" onClick={onRevoke}>
-            Revoke link
+            {t('admin.link.revoke')}
           </Button>
         </PanelSection>
       )}

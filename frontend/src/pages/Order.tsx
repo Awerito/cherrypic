@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { getOrder } from '@/api/orders'
@@ -7,7 +8,6 @@ import { EventCard } from '@/components/EventCard'
 import { PurchaseStatus } from '@/components/PurchaseStatus'
 import { TopBar } from '@/components/TopBar'
 import { buttonVariants } from '@/components/ui/button'
-import { plural } from '@/lib/format'
 import { pesos } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 import type { Order as OrderData } from '@/types/order'
@@ -15,15 +15,14 @@ import type { Order as OrderData } from '@/types/order'
 /** how often the page asks again while the payment or the ZIP is on its way */
 const FOLLOW_EVERY = 2000
 
-/** What the page tells the buyer of where their purchase stands. */
+/**
+ * What the page tells the buyer of where their purchase stands: the name of
+ * its text in the dictionary, under `order`.
+ */
 function told(order: OrderData) {
-  if (order.status === 'paid')
-    return order.download_url
-      ? 'Thank you. Your photos are ready. Keep the address of this page: it is your link to them, for good'
-      : 'Thank you. Your photos are being put together'
-  if (order.status === 'pending')
-    return 'Your payment is not confirmed yet. This page follows it: no need to pay again'
-  return 'Flow did not take the payment. Nothing was charged'
+  if (order.status === 'paid') return order.download_url ? 'ready' : 'preparing'
+  if (order.status === 'pending') return 'pending'
+  return 'failed'
 }
 
 /**
@@ -32,6 +31,7 @@ function told(order: OrderData) {
  * there is nothing left to wait for.
  */
 export function Order() {
+  const { t } = useTranslation()
   const { token } = useParams() as { token: string }
   const [order, setOrder] = useState<OrderData | null>(null)
   const [missing, setMissing] = useState(false)
@@ -61,7 +61,7 @@ export function Order() {
       <TopBar />
       <main className="mx-auto flex max-w-xl flex-col gap-5 p-6">
         {missing ? (
-          <h1 className="text-3xl">This purchase does not exist</h1>
+          <h1 className="text-3xl">{t('order.missing')}</h1>
         ) : (
           order && <Receipt order={order} />
         )}
@@ -71,22 +71,25 @@ export function Order() {
 }
 
 function Receipt({ order }: { order: OrderData }) {
-  const text = told(order)
+  const { t } = useTranslation()
   return (
     <EventCard>
       <PurchaseStatus status={order.status} className="self-start" />
       <h1 className="text-4xl">
-        {plural(order.photo_count, 'photo')} of {order.title}
+        {t('order.title', {
+          photos: t('count.photos', { count: order.photo_count }),
+          title: order.title,
+        })}
       </h1>
       <p>{pesos(order.amount)}</p>
-      <p>{text}</p>
+      <p>{t(`order.${told(order)}`)}</p>
       {order.download_url && (
         <a
           href={order.download_url}
           className={cn(buttonVariants(), 'self-start')}
         >
           <Download />
-          Download the {plural(order.photo_count, 'photo')}
+          {t('order.download', { count: order.photo_count })}
         </a>
       )}
     </EventCard>

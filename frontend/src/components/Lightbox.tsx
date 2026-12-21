@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Fragment, type KeyboardEvent, type ReactNode, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { tickLabel, type Selection } from '@/components/PhotoGrid'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -66,6 +67,7 @@ export function Lightbox<P extends Photo>({
   overlay,
   caption,
 }: LightboxProps<P>) {
+  const { t } = useTranslation()
   const photo = photos[index]
   const selected = selection?.selectedIds.has(photo.id) ?? false
   const previous = index > 0 ? index - 1 : null
@@ -120,7 +122,7 @@ export function Lightbox<P extends Photo>({
 
         {selection && (
           <Checkbox
-            aria-label={tickLabel(selection, photo.filename)}
+            aria-label={tickLabel(selection, photo.filename, t)}
             checked={selected}
             onCheckedChange={() => selection.onToggle(photo.id)}
             className={cn(
@@ -134,7 +136,7 @@ export function Lightbox<P extends Photo>({
         <Button
           variant="neutral"
           size="icon"
-          aria-label="Close"
+          aria-label={t('common.close')}
           onClick={() => onIndex(null)}
           className={`absolute top-3 right-3 ${revealed}`}
         >
@@ -151,7 +153,7 @@ export function Lightbox<P extends Photo>({
             <Button
               variant="neutral"
               size="icon"
-              aria-label="Previous photo"
+              aria-label={t('viewer.previous')}
               onClick={() => onIndex(previous)}
             >
               <ChevronLeft />
@@ -165,7 +167,7 @@ export function Lightbox<P extends Photo>({
             <Button
               variant="neutral"
               size="icon"
-              aria-label="Next photo"
+              aria-label={t('viewer.next')}
               onClick={() => onIndex(next)}
             >
               <ChevronRight />

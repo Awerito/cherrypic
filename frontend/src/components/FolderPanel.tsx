@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ChangeEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Panel, PanelSection } from '@/components/Panel'
 import { ShareRow } from '@/components/ShareRow'
 import { UploadLine } from '@/components/UploadLine'
 import { Button } from '@/components/ui/button'
 import { isRunning, type Upload } from '@/hooks/useUploads'
-import { formatDate, plural } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import type { FolderDetail } from '@/types/folder'
 import type { Share } from '@/types/share'
 
@@ -43,6 +44,7 @@ export function FolderPanel({
   onHoverShare,
   onDeleteFolder,
 }: FolderPanelProps) {
+  const { t } = useTranslation()
   const filePicker = useRef<HTMLInputElement>(null)
   const uploading = upload !== undefined && isRunning(upload)
 
@@ -58,13 +60,15 @@ export function FolderPanel({
 
   return (
     <Panel>
-      <PanelSection title="Folder">
+      <PanelSection title={t('admin.folder.section_folder')}>
         <p className="text-xs">
-          {plural(folder.photos.length, 'photo')} · uploaded{' '}
-          {formatDate(folder.created_at)}
+          {t('admin.folder.summary', {
+            photos: t('count.photos', { count: folder.photos.length }),
+            date: formatDate(folder.created_at),
+          })}
         </p>
         <Button variant="neutral" onClick={() => filePicker.current?.click()}>
-          + Add photos
+          {t('admin.folder.add_photos')}
         </Button>
         <input
           ref={filePicker}
@@ -76,24 +80,27 @@ export function FolderPanel({
         />
         <p className="text-xs">
           {uploading
-            ? `Uploading ${upload.uploaded} of ${upload.total}`
-            : 'or drop them anywhere on this page'}
+            ? t('admin.folder.uploading', {
+                uploaded: upload.uploaded,
+                total: upload.total,
+              })
+            : t('admin.folder.or_drop')}
           {upload && upload.failed > 0 && (
             <span className="font-heading text-red-600">
               {' '}
-              · {upload.failed} failed
+              · {t('admin.failed', { failed: upload.failed })}
             </span>
           )}
         </p>
         {upload && <UploadLine upload={upload} />}
       </PanelSection>
 
-      <PanelSection title="Share">
+      <PanelSection title={t('admin.folder.section_share')}>
         {/* a link shows stored photos: without one there is nothing to share */}
         <Button disabled={folder.photos.length === 0} onClick={onNewLink}>
           {selectedCount === 0
-            ? `Create link to all ${plural(folder.photos.length, 'photo')}`
-            : `Create link to ${plural(selectedCount, 'photo')}`}
+            ? t('admin.folder.link_all', { count: folder.photos.length })
+            : t('admin.folder.link_some', { count: selectedCount })}
         </Button>
 
         {/* many links scroll here instead of making the panel grow */}
@@ -111,13 +118,13 @@ export function FolderPanel({
           ))}
         </ul>
         {shares.length === 0 && (
-          <p className="text-xs">Nobody else can see this folder yet</p>
+          <p className="text-xs">{t('admin.folder.nobody')}</p>
         )}
       </PanelSection>
 
-      <PanelSection title="Danger" danger>
+      <PanelSection title={t('admin.section_danger')} danger>
         <Button variant="danger" onClick={onDeleteFolder}>
-          Delete folder
+          {t('admin.folder.delete_folder')}
         </Button>
       </PanelSection>
     </Panel>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getStorefront } from '@/api/storefront'
 import { AlbumCard, LatestEvent } from '@/components/AlbumCard'
 import { ComingEvent } from '@/components/ComingEvent'
@@ -10,6 +11,7 @@ import type { Storefront } from '@/types/storefront'
  * the rest of the albums the admin put on show.
  */
 export function Home() {
+  const { t } = useTranslation()
   const [storefront, setStorefront] = useState<Storefront | null>(null)
 
   useEffect(() => {
@@ -30,7 +32,9 @@ export function Home() {
         {latest && <LatestEvent album={latest} />}
         {rest.length > 0 && (
           <section className="flex flex-col gap-4">
-            <h2 className="text-2xl">{latest ? 'More albums' : 'Albums'}</h2>
+            <h2 className="text-2xl">
+              {latest ? t('home.more_albums') : t('home.albums')}
+            </h2>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-x-6 gap-y-8">
               {rest.map((album) => (
                 <li key={album.token}>

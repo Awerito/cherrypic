@@ -1,16 +1,21 @@
+import { useTranslation } from 'react-i18next'
+
 const HOUR = 60 * 60 * 1000
 
 /** how long a link lasts: milliseconds, null for ever, 'keep' for no change */
 export type Lifetime = number | null | 'keep'
 
-/** lifetimes offered for a link, null for no expiry */
-const LIFETIMES: { label: string; duration: Lifetime }[] = [
-  { label: 'Never expires', duration: null },
-  { label: 'Expires in 1 hour', duration: HOUR },
-  { label: 'Expires in 1 day', duration: 24 * HOUR },
-  { label: 'Expires in 7 days', duration: 7 * 24 * HOUR },
-  { label: 'Expires in 30 days', duration: 30 * 24 * HOUR },
-]
+/**
+ * lifetimes offered for a link, null for no expiry, each by the name of its
+ * text in the dictionary
+ */
+const LIFETIMES = [
+  { name: 'never', duration: null },
+  { name: 'hour', duration: HOUR },
+  { name: 'day', duration: 24 * HOUR },
+  { name: 'week', duration: 7 * 24 * HOUR },
+  { name: 'month', duration: 30 * 24 * HOUR },
+] as const
 
 interface LifetimeSelectProps {
   value: Lifetime
@@ -24,12 +29,19 @@ interface LifetimeSelectProps {
 
 /** Dropdown to choose how long a share link lasts from now. */
 export function LifetimeSelect({ value, onChange, keep }: LifetimeSelectProps) {
+  const { t } = useTranslation()
+  const offered: { label: string; duration: Lifetime }[] = LIFETIMES.map(
+    ({ name, duration }) => ({
+      label: t(`admin.lifetime.${name}`),
+      duration,
+    }),
+  )
   const options = keep
-    ? [{ label: keep, duration: 'keep' as const }, ...LIFETIMES]
-    : LIFETIMES
+    ? [{ label: keep, duration: 'keep' as const }, ...offered]
+    : offered
   return (
     <select
-      aria-label="Link lifetime"
+      aria-label={t('admin.lifetime.label')}
       // options are keyed by position because a duration can be null
       value={options.findIndex(({ duration }) => duration === value)}
       onChange={(event) =>

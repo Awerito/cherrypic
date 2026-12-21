@@ -16,7 +16,3 @@ export const formatDay = (day: string) =>
   // with a time and no zone it is read as local time: a bare day would be
   // read as UTC, and shown as the day before west of Greenwich
   formatDate(`${day}T00:00`)
-
-/** Counts things in English: plural(1, 'photo') is "1 photo", plural(3, 'photo') "3 photos". */
-export const plural = (count: number, noun: string) =>
-  `${count} ${noun}${count === 1 ? '' : 's'}`

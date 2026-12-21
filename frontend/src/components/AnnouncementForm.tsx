@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   announce,
   getAnnouncement,
@@ -31,7 +32,6 @@ const fieldsOf = (announcement: Announcement | null): Fields =>
     : EMPTY
 
 const field = 'flex w-56 flex-col gap-1 text-xs'
-const optional = <span className="opacity-60">optional</span>
 
 /**
  * The event the home page says photos are coming from, told in one line:
@@ -39,6 +39,10 @@ const optional = <span className="opacity-60">optional</span>
  * event is announced at a time.
  */
 export function AnnouncementForm() {
+  const { t } = useTranslation()
+  const optional = (
+    <span className="opacity-60">{t('admin.link.optional')}</span>
+  )
   // the announcement as the server has it, null when there is none
   const [announced, setAnnounced] = useState<Announcement | null>(null)
   const [fields, setFields] = useState<Fields>(EMPTY)
@@ -84,7 +88,7 @@ export function AnnouncementForm() {
 
   return (
     <section className="flex min-h-14 items-center gap-3 rounded-base border-2 border-border bg-secondary-background px-3.5 py-2.5 text-sm shadow-shadow">
-      <h2 className={cn(chip, 'bg-chart-3')}>Coming event</h2>
+      <h2 className={cn(chip, 'bg-chart-3')}>{t('admin.announce.title')}</h2>
       <p className="min-w-0 grow truncate">
         {announced ? (
           <b>
@@ -97,25 +101,25 @@ export function AnnouncementForm() {
               .join(' · ')}
           </b>
         ) : (
-          <span className="opacity-60">Nothing announced</span>
+          <span className="opacity-60">{t('admin.announce.none')}</span>
         )}
       </p>
       <Button variant="neutral" size="sm" onClick={() => setEditing(true)}>
-        {announced ? 'Edit' : 'Announce'}
+        {announced ? t('admin.announce.edit') : t('admin.announce.announce')}
       </Button>
       {editing && (
-        <Modal title="Coming event" onClose={close} dismissible>
+        <Modal title={t('admin.announce.title')} onClose={close} dismissible>
           <p className="text-sm">
             {announced
-              ? 'On top of the home page until you remove it, or publish a link as this event'
-              : 'Tells the home page that the photos of an event are coming'}
+              ? t('admin.announce.on_top_note')
+              : t('admin.announce.note')}
           </p>
           <form
             onSubmit={handleSubmit}
             className="flex flex-wrap items-end gap-3"
           >
             <label className={field}>
-              Name
+              {t('admin.announce.name')}
               <Input
                 value={fields.name}
                 maxLength={200}
@@ -123,7 +127,9 @@ export function AnnouncementForm() {
               />
             </label>
             <label className={field}>
-              <span>Date {optional}</span>
+              <span>
+                {t('admin.announce.date')} {optional}
+              </span>
               <Input
                 type="date"
                 value={fields.date}
@@ -131,7 +137,9 @@ export function AnnouncementForm() {
               />
             </label>
             <label className={field}>
-              <span>Place {optional}</span>
+              <span>
+                {t('admin.place')} {optional}
+              </span>
               <Input
                 value={fields.place}
                 maxLength={200}
@@ -141,11 +149,11 @@ export function AnnouncementForm() {
             {/* an event needs a name, and there is nothing to save until
             something changes */}
             <Button type="submit" disabled={!fields.name.trim() || !changed}>
-              {announced ? 'Save' : 'Announce'}
+              {announced ? t('common.save') : t('admin.announce.announce')}
             </Button>
             {announced && (
               <Button type="button" variant="neutral" onClick={handleRemove}>
-                Remove
+                {t('admin.announce.remove')}
               </Button>
             )}
           </form>

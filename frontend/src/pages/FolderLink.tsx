@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import {
   useBlocker,
   useLocation,
@@ -12,7 +13,6 @@ import { createShare, revokeShare, updateShare } from '@/api/shares'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CoverStar } from '@/components/CoverStar'
 import { LinkPanel } from '@/components/LinkPanel'
-import { plural } from '@/lib/format'
 import {
   draftOf,
   newDraft,
@@ -31,6 +31,7 @@ import type { Announcement } from '@/types/announcement'
  * the admin confirms it.
  */
 export function FolderLink() {
+  const { t } = useTranslation()
   // linkId is missing on the page of a link that does not exist yet
   const { linkId } = useParams() as { linkId?: string }
   const { folder, headerSlot, showLink, reloadLinks } =
@@ -92,15 +93,17 @@ export function FolderLink() {
       toolbar: (
         <>
           <b>
-            {draft.photoIds.length} of {folder.photos.length} photos in this
-            link
+            {t('admin.link.in_link', {
+              included: draft.photoIds.length,
+              total: folder.photos.length,
+            })}
           </b>
           <span className="text-xs">
-            {plural(draft.coverIds.length, 'cover photo')}
+            {t('admin.link.cover_photos', { count: draft.coverIds.length })}
           </span>
           {unsaved && (
             <span className="rounded-base border-2 border-border bg-chart-3 px-1.5 text-xs font-heading text-black">
-              {link ? 'Changes not saved yet' : 'Not created yet'}
+              {link ? t('admin.link.not_saved') : t('admin.link.not_created')}
             </span>
           )}
         </>
@@ -122,11 +125,11 @@ export function FolderLink() {
           ),
       },
     })
-  }, [notFound, folder.photos, draft, unsaved, link, showLink])
+  }, [notFound, folder.photos, draft, unsaved, link, showLink, t])
   // leaving the page gives the photos back to the folder
   useLayoutEffect(() => () => showLink(null), [showLink])
 
-  if (notFound) return <p>Link not found</p>
+  if (notFound) return <p>{t('admin.link.not_found')}</p>
   const folderPath = `/admin/folders/${folder.id}`
 
   async function handleKeep() {
@@ -157,7 +160,8 @@ export function FolderLink() {
           <>
             <span aria-hidden="true">/</span>
             <span className="truncate">
-              {draft.title || (link ? 'link' : 'new link')}
+              {draft.title ||
+                (link ? t('admin.link.crumb') : t('admin.link.crumb_new'))}
             </span>
           </>,
           headerSlot,
@@ -177,26 +181,31 @@ export function FolderLink() {
 
       {revoking && (
         <ConfirmDialog
-          title="Revoke this link?"
-          confirmLabel="Revoke link"
+          title={t('admin.link.revoke_title')}
+          confirmLabel={t('admin.link.revoke')}
           onConfirm={handleRevoke}
           onCancel={() => setRevoking(false)}
         >
-          It stops working at once for everyone who has it, and it leaves the
-          home page. This cannot be undone.
+          {t('admin.link.revoke_text')}
         </ConfirmDialog>
       )}
 
       {blocker.state === 'blocked' && (
         <ConfirmDialog
-          title={link ? 'Leave without saving?' : 'Leave without creating?'}
-          confirmLabel={link ? 'Discard changes' : 'Discard link'}
+          title={
+            link
+              ? t('admin.link.leave_saved_title')
+              : t('admin.link.leave_new_title')
+          }
+          confirmLabel={
+            link ? t('admin.link.discard_changes') : t('admin.link.discard')
+          }
           onConfirm={() => blocker.proceed()}
           onCancel={() => blocker.reset()}
         >
           {link
-            ? 'The changes to this link were not saved.'
-            : 'This link was not created.'}
+            ? t('admin.link.leave_saved_text')
+            : t('admin.link.leave_new_text')}
         </ConfirmDialog>
       )}
     </>

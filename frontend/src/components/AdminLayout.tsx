@@ -1,7 +1,9 @@
 import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { hasSession, logout } from '@/api/auth'
+import { LanguageMenu } from '@/components/LanguageMenu'
 import { Logo } from '@/components/Logo'
 import { Menu, MenuItem } from '@/components/Menu'
 import { PricesDialog } from '@/components/PricesDialog'
@@ -18,6 +20,7 @@ export type HeaderSlot = HTMLElement | null
 
 /** Frame of every admin page: renders it only for a logged-in admin. */
 export function AdminLayout() {
+  const { t } = useTranslation()
   // null while the session check is still in flight
   const [allowed, setAllowed] = useState<boolean | null>(null)
   const [headerSlot, setHeaderSlot] = useState<HeaderSlot>(null)
@@ -62,7 +65,7 @@ export function AdminLayout() {
               variant: onPurchases ? 'neutral' : 'default',
             })}
           >
-            Folders
+            {t('admin.bar.folders')}
           </Link>
           <Link
             to="/admin/purchases"
@@ -70,7 +73,7 @@ export function AdminLayout() {
               variant: onPurchases ? 'default' : 'neutral',
             })}
           >
-            Purchases
+            {t('admin.bar.purchases')}
           </Link>
           {/* looked at often: how the storefront shows what was just done */}
           <a
@@ -78,14 +81,17 @@ export function AdminLayout() {
             target="_blank"
             className={buttonVariants({ variant: 'neutral' })}
           >
-            Home page
+            {t('admin.bar.home')}
             <ExternalLink />
           </a>
+          <LanguageMenu />
           {/* what is seldom needed, out of the way */}
           <Menu>
-            <MenuItem onClick={() => setPricing(true)}>Prices</MenuItem>
+            <MenuItem onClick={() => setPricing(true)}>
+              {t('admin.bar.prices')}
+            </MenuItem>
             <MenuItem onClick={handleLogout} className="hover:bg-chart-2">
-              Log out
+              {t('admin.bar.logout')}
             </MenuItem>
           </Menu>
         </div>

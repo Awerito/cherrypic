@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import {
   Link,
   Outlet,
@@ -28,7 +29,6 @@ import { Lightbox } from '@/components/Lightbox'
 import { PhotoGrid, type PhotoGridProps } from '@/components/PhotoGrid'
 import { Button } from '@/components/ui/button'
 import { useUploads } from '@/hooks/useUploads'
-import { plural } from '@/lib/format'
 import type { FolderDetail } from '@/types/folder'
 import type { Photo } from '@/types/photo'
 import type { Share } from '@/types/share'
@@ -71,6 +71,7 @@ const onlyImages = (files: Iterable<File>) =>
   Array.from(files).filter((file) => file.type.startsWith('image/'))
 
 export function Folder() {
+  const { t } = useTranslation()
   const { folderId } = useParams() as { folderId: string }
   const [folder, setFolder] = useState<FolderDetail | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -128,7 +129,7 @@ export function Folder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storedCount, loaded])
 
-  if (notFound) return <p>Folder not found</p>
+  if (notFound) return <p>{t('admin.folder.not_found')}</p>
   if (!folder) return null
   const folderPath = `/admin/folders/${folder.id}`
 
@@ -249,7 +250,7 @@ export function Folder() {
 
       <div>
         {folder.photos.length === 0 ? (
-          <p>Photos show up here as they finish uploading</p>
+          <p>{t('admin.folder.empty')}</p>
         ) : (
           <>
             {/* right over the photos: what is ticked on them, and what to do
@@ -258,7 +259,10 @@ export function Folder() {
               {linkView?.toolbar ?? (
                 <>
                   <b>
-                    {selectedIds.size} of {folder.photos.length} selected
+                    {t('admin.folder.selected', {
+                      selected: selectedIds.size,
+                      total: folder.photos.length,
+                    })}
                   </b>
                   {selectedIds.size < folder.photos.length && (
                     <button
@@ -270,7 +274,7 @@ export function Folder() {
                         )
                       }
                     >
-                      Select all
+                      {t('common.select_all')}
                     </button>
                   )}
                   {selectedIds.size > 0 && (
@@ -280,14 +284,16 @@ export function Folder() {
                         className="cursor-pointer text-xs underline"
                         onClick={() => setSelectedIds(new Set())}
                       >
-                        Clear
+                        {t('admin.folder.clear')}
                       </button>
                       <Button
                         variant="danger"
                         size="xs"
                         onClick={() => setConfirming('photos')}
                       >
-                        Delete {plural(selectedIds.size, 'photo')}
+                        {t('admin.folder.delete_photos', {
+                          count: selectedIds.size,
+                        })}
                       </Button>
                     </>
                   )}
@@ -341,7 +347,7 @@ export function Folder() {
         // lets the drag events through to the page underneath
         <div className="pointer-events-none fixed inset-0 z-20 grid place-items-center bg-overlay">
           <p className="rounded-base border-2 border-border bg-secondary-background px-6 py-4 text-xl font-heading shadow-shadow">
-            Drop to add to {folder.name}
+            {t('admin.folder.drop', { name: folder.name })}
           </p>
         </div>
       )}
@@ -357,27 +363,32 @@ export function Folder() {
 
       {confirming === 'folder' && (
         <ConfirmDialog
-          title={`Delete "${folder.name}"?`}
-          confirmLabel="Delete folder"
+          title={t('admin.folder.delete_folder_title', { name: folder.name })}
+          confirmLabel={t('admin.folder.delete_folder')}
           onConfirm={handleDeleteFolder}
           onCancel={() => setConfirming(null)}
         >
-          Its {folder.photos.length} photos and every share link to it are
-          deleted for good. This cannot be undone.
+          {t('admin.folder.delete_folder_text', {
+            photos: folder.photos.length,
+          })}
         </ConfirmDialog>
       )}
 
       {confirming === 'photos' && (
         <ConfirmDialog
-          title={`Delete ${plural(selectedIds.size, 'photo')}?`}
-          confirmLabel={`Delete ${plural(selectedIds.size, 'photo')}`}
+          title={t('admin.folder.delete_photos_title', {
+            count: selectedIds.size,
+          })}
+          confirmLabel={t('admin.folder.delete_photos', {
+            count: selectedIds.size,
+          })}
           onConfirm={handleDeletePhotos}
           onCancel={() => setConfirming(null)}
         >
-          They are deleted for good and disappear from every share link.
+          {t('admin.folder.delete_photos_text')}
           {selectedIds.size === folder.photos.length &&
-            ' These are all the photos of the folder, so the folder is deleted too.'}{' '}
-          This cannot be undone.
+            ` ${t('admin.folder.delete_photos_all')}`}{' '}
+          {t('admin.folder.cannot_undo')}
         </ConfirmDialog>
       )}
     </div>

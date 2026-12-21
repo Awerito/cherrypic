@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Share } from '@/types/share'
 
 /** how long a button says it copied, in milliseconds */
@@ -38,10 +39,11 @@ export function LinkPath({
   /** shown before the path */
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <button
       type="button"
-      title="Copy the full link"
+      title={t('admin.copy_full_link')}
       onClick={onCopy}
       className="cursor-copy truncate text-left text-xs font-heading underline"
     >

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { isRunning, type Upload } from '@/hooks/useUploads'
 import { cn } from '@/lib/utils'
 
@@ -6,11 +7,12 @@ import { cn } from '@/lib/utils'
  * photos upload, and fades away once the upload is done.
  */
 export function UploadLine({ upload }: { upload: Upload }) {
+  const { t } = useTranslation()
   const done = upload.uploaded + upload.failed
   return (
     <div
       role="progressbar"
-      aria-label="Upload progress"
+      aria-label={t('admin.upload_progress')}
       aria-valuemin={0}
       aria-valuemax={upload.total}
       aria-valuenow={done}

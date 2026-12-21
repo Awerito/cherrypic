@@ -124,7 +124,7 @@ export function Share() {
     // under the top bar, which stays in view as well
     <div className="sticky top-20 z-10 flex flex-wrap items-center gap-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow">
       <Button variant="neutral" onClick={toggleAll}>
-        {allSelected ? t('link.clear_selection') : t('link.select_all')}
+        {allSelected ? t('link.clear_selection') : t('common.select_all')}
       </Button>
       <Button
         disabled={selectedIds.size === 0}

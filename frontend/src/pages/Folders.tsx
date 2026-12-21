@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createFolder, deleteFolder, listFolders } from '@/api/folders'
 import { AnnouncementForm } from '@/components/AnnouncementForm'
 import { Dropzone } from '@/components/Dropzone'
@@ -13,6 +14,7 @@ function directoryName(files: File[]): string {
 }
 
 export function Folders() {
+  const { t } = useTranslation()
   const [folders, setFolders] = useState<Folder[]>([])
   const { uploads, start } = useUploads()
   const runningCount = Object.values(uploads).filter(isRunning).length
@@ -49,12 +51,10 @@ export function Folders() {
     <div className="flex flex-col gap-8">
       <AnnouncementForm />
 
-      <Dropzone onImages={handleDirectory}>
-        Drop a folder of photos here, or click to choose one
-      </Dropzone>
+      <Dropzone onImages={handleDirectory}>{t('admin.folders.drop')}</Dropzone>
 
       {folders.length === 0 ? (
-        <p>No folders yet</p>
+        <p>{t('admin.folders.none')}</p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-6 gap-y-8">
           {folders.map((folder) => (

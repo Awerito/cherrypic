@@ -1,4 +1,15 @@
 {
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "select_all": "Select all"
+  },
+  "language": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  },
   "kind": {
     "free": "Free",
     "monetized": "Monetized"
@@ -7,7 +18,30 @@
     "photos_one": "{{count}} photo",
     "photos_other": "{{count}} photos",
     "free_samples_one": "{{count}} free sample",
-    "free_samples_other": "{{count}} free samples"
+    "free_samples_other": "{{count}} free samples",
+    "links_one": "{{count}} link",
+    "links_other": "{{count}} links"
+  },
+  "home": {
+    "albums": "Albums",
+    "more_albums": "More albums",
+    "latest_event": "Latest event",
+    "see_album": "See the album",
+    "see": "See {{title}}"
+  },
+  "coming": {
+    "label": {
+      "soon": "Coming soon",
+      "today": "Today",
+      "photos_soon": "Photos soon"
+    },
+    "when": {
+      "in_days_one": "in {{count}} day",
+      "in_days_other": "in {{count}} days",
+      "tomorrow": "tomorrow",
+      "now": "shooting now",
+      "on_the_way": "on the way"
+    }
   },
   "link": {
     "gone": "This link has expired or does not exist",
@@ -17,7 +51,6 @@
     "download_all": "Download all ({{count}})",
     "download_samples_one": "Download the {{count}} sample",
     "download_samples_other": "Download the {{count}} samples",
-    "select_all": "Select all",
     "clear_selection": "Clear selection",
     "download_selected": "Download selected ({{count}})",
     "how_to_pick": "Tick the photos you want, or click one to see it bigger",
@@ -35,5 +68,204 @@
     "seen_text": "A preview: small, black and white, watermarked. Its colour shows through as you look",
     "got_title": "What you get",
     "got_text": "The original: up to {{width}} × {{height}} px, in full colour, with no mark"
+  },
+  "viewer": {
+    "select": "Select {{filename}}",
+    "previous": "Previous photo",
+    "next": "Next photo"
+  },
+  "cart": {
+    "label": "Cart, {{photos}}",
+    "title": "Your cart",
+    "empty": "Empty the cart",
+    "take_out": "Take {{filename}} out",
+    "hint": "Tick photos of the album to put them here",
+    "pick_more": "Pick {{missing}} more: a purchase holds {{minimum}} photos at least",
+    "to_discount_one": "{{count}} photo more and every one is {{percent}}% off",
+    "to_discount_other": "{{count}} photos more and every one is {{percent}}% off",
+    "discount": "{{percent}}% off every photo",
+    "buy": "Buy",
+    "checkout_title": "Buy {{photos}}",
+    "checkout_text": "{{amount}}, paid at Flow. You get the originals: full size, full colour, no mark",
+    "email": "Your email, for the receipt",
+    "failed": "The payment could not be opened. Try again in a moment",
+    "pay": "Pay {{amount}} at Flow"
+  },
+  "status": {
+    "paid": "Paid",
+    "pending": "Waiting for Flow",
+    "not_paid": "Not paid"
+  },
+  "order": {
+    "missing": "This purchase does not exist",
+    "title": "{{photos}} of {{title}}",
+    "ready": "Thank you. Your photos are ready. Keep the address of this page: it is your link to them, for good",
+    "preparing": "Thank you. Your photos are being put together",
+    "pending": "Your payment is not confirmed yet. This page follows it: no need to pay again",
+    "failed": "Flow did not take the payment. Nothing was charged",
+    "download_one": "Download the {{count}} photo",
+    "download_other": "Download the {{count}} photos"
+  },
+  "admin": {
+    "copy_link": "Copy link",
+    "copied": "Copied",
+    "copy_full_link": "Copy the full link",
+    "failed": "{{failed}} failed",
+    "upload_progress": "Upload progress",
+    "on_home": "On the home page",
+    "section_danger": "Danger",
+    "event_date": "Date of the event",
+    "place": "Place",
+    "bar": {
+      "folders": "Folders",
+      "purchases": "Purchases",
+      "home": "Home page",
+      "prices": "Prices",
+      "logout": "Log out",
+      "more": "More"
+    },
+    "login": {
+      "password": "Admin password",
+      "wrong": "Wrong password",
+      "submit": "Log in"
+    },
+    "folders": {
+      "drop": "Drop a folder of photos here, or click to choose one",
+      "none": "No folders yet"
+    },
+    "card": {
+      "uploaded_of": "{{uploaded}} of {{total}} photos",
+      "of_photos": "of {{total}} photos",
+      "photos": "photos",
+      "no_links": "no links",
+      "uploading": "Uploading",
+      "to_go": "{{left}} to go",
+      "expires": "expires {{date}}",
+      "never_expires": "never expires",
+      "on_home": "on the home page",
+      "and_more": "and {{more}} more",
+      "uploaded": "Uploaded {{date}}"
+    },
+    "folder": {
+      "not_found": "Folder not found",
+      "empty": "Photos show up here as they finish uploading",
+      "selected": "{{selected}} of {{total}} selected",
+      "clear": "Clear",
+      "delete_photos_one": "Delete {{count}} photo",
+      "delete_photos_other": "Delete {{count}} photos",
+      "drop": "Drop to add to {{name}}",
+      "delete_folder": "Delete folder",
+      "delete_folder_title": "Delete \"{{name}}\"?",
+      "delete_folder_text": "Its {{photos}} photos and every share link to it are deleted for good. This cannot be undone.",
+      "delete_photos_title_one": "Delete {{count}} photo?",
+      "delete_photos_title_other": "Delete {{count}} photos?",
+      "delete_photos_text": "They are deleted for good and disappear from every share link.",
+      "delete_photos_all": "These are all the photos of the folder, so the folder is deleted too.",
+      "cannot_undo": "This cannot be undone.",
+      "section_folder": "Folder",
+      "section_share": "Share",
+      "summary": "{{photos}} · uploaded {{date}}",
+      "add_photos": "+ Add photos",
+      "uploading": "Uploading {{uploaded}} of {{total}}",
+      "or_drop": "or drop them anywhere on this page",
+      "link_all_one": "Create link to all {{count}} photo",
+      "link_all_other": "Create link to all {{count}} photos",
+      "link_some_one": "Create link to {{count}} photo",
+      "link_some_other": "Create link to {{count}} photos",
+      "nobody": "Nobody else can see this folder yet",
+      "name_label": "Folder name",
+      "rename": "Rename folder",
+      "name_taken": "Another folder is already called \"{{name}}\""
+    },
+    "row": {
+      "new": "new",
+      "monetized": "monetized",
+      "on_top": "on top of the home page",
+      "open": "Open"
+    },
+    "star": {
+      "on_cover": "On the cover: {{filename}}",
+      "cover_photo": "Cover photo: {{filename}}"
+    },
+    "lifetime": {
+      "label": "Link lifetime",
+      "never": "Never expires",
+      "hour": "Expires in 1 hour",
+      "day": "Expires in 1 day",
+      "week": "Expires in 7 days",
+      "month": "Expires in 30 days"
+    },
+    "link": {
+      "not_found": "Link not found",
+      "in_link": "{{included}} of {{total}} photos in this link",
+      "cover_photos_one": "{{count}} cover photo",
+      "cover_photos_other": "{{count}} cover photos",
+      "not_saved": "Changes not saved yet",
+      "not_created": "Not created yet",
+      "crumb": "link",
+      "crumb_new": "new link",
+      "revoke": "Revoke link",
+      "revoke_title": "Revoke this link?",
+      "revoke_text": "It stops working at once for everyone who has it, and it leaves the home page. This cannot be undone.",
+      "leave_saved_title": "Leave without saving?",
+      "leave_new_title": "Leave without creating?",
+      "discard_changes": "Discard changes",
+      "discard": "Discard link",
+      "leave_saved_text": "The changes to this link were not saved.",
+      "leave_new_text": "This link was not created.",
+      "optional": "optional",
+      "open": "Open link",
+      "panel": "Link",
+      "panel_new": "New link",
+      "title": "Title",
+      "keep_expires": "Unchanged: expires {{date}}",
+      "keep_never": "Unchanged: never expires",
+      "monetized": "Monetized: watermarked, no free downloads",
+      "announced": "You announced",
+      "publish_as": "Publish as this event",
+      "show_on_home": "Show on the home page",
+      "on_top": "On top, as the latest event",
+      "cover_note": "Its cover there: the photos with a star",
+      "cover_none": ". With none, its first four",
+      "cover_monetized": ". In a monetized link they are free samples: clean, and free to download",
+      "save": "Save changes",
+      "create": "Create link",
+      "back": "Back to {{name}}"
+    },
+    "announce": {
+      "title": "Coming event",
+      "none": "Nothing announced",
+      "edit": "Edit",
+      "announce": "Announce",
+      "on_top_note": "On top of the home page until you remove it, or publish a link as this event",
+      "note": "Tells the home page that the photos of an event are coming",
+      "name": "Name",
+      "date": "Date",
+      "remove": "Remove"
+    },
+    "prices": {
+      "note": "One price for every monetized link. A purchase is of {{minimum}} photos at least",
+      "per_photo": "Price per photo",
+      "from": "Discount from",
+      "discount": "Discount",
+      "purchase_of": "A purchase of",
+      "costs": "Costs",
+      "too_low": "{{photos}} photos would cost {{cost}}: Flow takes no payment under {{minimum}}",
+      "bad_discount": "The discount starts at {{minimum}} photos at least, and is under 100%"
+    },
+    "purchases": {
+      "paid": "{{paid}} paid",
+      "waiting": "{{waiting}} waiting for Flow",
+      "none": "No purchases yet",
+      "download": "Download",
+      "heads": {
+        "when": "When",
+        "album": "Album",
+        "photos": "Photos",
+        "amount": "Amount",
+        "buyer": "Buyer",
+        "status": "Status"
+      }
+    }
   }
 }
