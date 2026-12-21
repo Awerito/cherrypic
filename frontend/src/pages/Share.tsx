@@ -302,53 +302,57 @@ function Head({ gallery, free, marked, onDownloadFree }: HeadProps) {
     gallery.place,
   ].filter(Boolean)
   return (
-    <EventHead
-      card={
-        <>
-          <Kind album={gallery} className="self-start" />
-          <h1 className="text-4xl leading-none break-words sm:text-5xl">
-            {gallery.name}
-          </h1>
-          {details.length > 0 && <p>{details.join(' · ')}</p>}
-          <p>
-            {gallery.monetized
-              ? `${plural(gallery.photos.length, 'photo')} · ${plural(free.length, 'free sample')}`
-              : `${plural(gallery.photos.length, 'photo')}, full size, yours to keep`}
-            {gallery.expires_at &&
-              ` · available until ${new Date(gallery.expires_at).toLocaleString()}`}
-          </p>
-          {free.length > 0 && (
-            <Button className="self-start" onClick={onDownloadFree}>
+    <>
+      <EventHead
+        card={
+          <>
+            <Kind album={gallery} className="self-start" />
+            <h1 className="text-4xl leading-none break-words sm:text-5xl">
+              {gallery.name}
+            </h1>
+            {details.length > 0 && <p>{details.join(' · ')}</p>}
+            <p>
               {gallery.monetized
-                ? `Download the ${plural(free.length, 'sample')}`
-                : `Download all (${free.length})`}
-            </Button>
-          )}
-          {marked.length > 0 && (
-            <Explained
-              // the sample itself watermarked, or with no sample any preview
-              preview={gallery.marked_sample_url ?? marked[0].thumb_url}
-              sample={free[0]}
-              photos={marked}
-            />
-          )}
-        </>
-      }
-      cover={
-        // hidden from screen readers: the same photos are listed below it
-        <div
-          aria-hidden="true"
-          className="relative overflow-hidden rounded-base border-2 border-border shadow-shadow"
-        >
-          <CoverMosaic photos={cover} large />
-          {gallery.monetized && free.length > 0 && (
-            <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
-              {plural(free.length, 'free sample')}
-            </span>
-          )}
-        </div>
-      }
-    />
+                ? `${plural(gallery.photos.length, 'photo')} · ${plural(free.length, 'free sample')}`
+                : `${plural(gallery.photos.length, 'photo')}, full size, yours to keep`}
+              {gallery.expires_at &&
+                ` · available until ${new Date(gallery.expires_at).toLocaleString()}`}
+            </p>
+            {free.length > 0 && (
+              <Button className="self-start" onClick={onDownloadFree}>
+                {gallery.monetized
+                  ? `Download the ${plural(free.length, 'sample')}`
+                  : `Download all (${free.length})`}
+              </Button>
+            )}
+          </>
+        }
+        cover={
+          // hidden from screen readers: the same photos are listed below it
+          <div
+            aria-hidden="true"
+            className="relative overflow-hidden rounded-base border-2 border-border shadow-shadow"
+          >
+            <CoverMosaic photos={cover} large />
+            {gallery.monetized && free.length > 0 && (
+              <span className={cn(chip, 'absolute top-2 right-2 bg-chart-4')}>
+                {plural(free.length, 'free sample')}
+              </span>
+            )}
+          </div>
+        }
+      />
+      {/* under the head and not in its card: in there it makes the card far
+        taller than the cover beside it */}
+      {marked.length > 0 && (
+        <Explained
+          // the sample itself watermarked, or with no sample any preview
+          preview={gallery.marked_sample_url ?? marked[0].thumb_url}
+          sample={free[0]}
+          photos={marked}
+        />
+      )}
+    </>
   )
 }
 
@@ -373,8 +377,9 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
   )
   const example = 'w-28 shrink-0 rounded-base border-2 border-border'
   return (
-    <div className="flex flex-col gap-2 border-t-2 border-border pt-4">
-      <figure className="flex items-center gap-4">
+    // a band of its own: one over the other on a phone, side by side from md
+    <section className="flex flex-col gap-2 rounded-base border-2 border-border bg-secondary-background px-7 py-5 shadow-shadow md:flex-row md:items-center md:gap-6">
+      <figure className="flex min-w-0 flex-1 items-center gap-4">
         <img src={preview} alt="" className={example} />
         <figcaption className="text-sm">
           <b className="block text-base">What you see here</b>A preview: small,
@@ -383,11 +388,13 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
       </figure>
       <span
         aria-hidden="true"
-        className="w-28 text-center text-2xl font-heading"
+        className="w-28 text-center text-2xl font-heading md:w-auto"
       >
-        ↓
+        {/* the arrow points from the one to the other, wherever that is */}
+        <span className="md:hidden">↓</span>
+        <span className="hidden md:inline">→</span>
       </span>
-      <figure className="flex items-center gap-4">
+      <figure className="flex min-w-0 flex-1 items-center gap-4">
         {sample && <img src={sample.thumb_url} alt="" className={example} />}
         <figcaption className="text-sm">
           <b className="block text-base">What you get</b>
@@ -395,7 +402,7 @@ function Explained({ preview, sample, photos }: ExplainedProps) {
           colour, with no mark
         </figcaption>
       </figure>
-    </div>
+    </section>
   )
 }
 
