@@ -1,4 +1,4 @@
-import { devices, type Locator } from '@playwright/test'
+import { devices, type Locator, type Page } from '@playwright/test'
 import { expect, LARGE, shareLink, storePhoto, test } from './fixtures'
 
 // the photos of the fixture are one flat colour each: a.jpg is tomato red,
@@ -35,6 +35,15 @@ const paint = (canvas: Locator) =>
     }
   })
 
+/**
+ * Makes the rain fall the same way every time: a drop every 0.62 s, in the
+ * middle of its photo. Left to chance, no drop may land while a test looks.
+ */
+const steadyRain = (page: Page) =>
+  page.addInitScript(() => {
+    Math.random = () => 0.5
+  })
+
 test('a plain link shows its photos as they are, with nothing over them', async ({
   admin,
   summer,
@@ -55,6 +64,7 @@ test('colour rains on the thumbnails of a monetized link', async ({
   summer,
   visitor,
 }) => {
+  await steadyRain(visitor)
   await visitor.goto(await shareLink(admin, summer, { monetized: true }))
 
   // one canvas over each of the three thumbnails
@@ -83,6 +93,7 @@ test('the rain covers a thumbnail only in part: the photo stays black and white'
   summer,
   visitor,
 }) => {
+  await steadyRain(visitor)
   await visitor.goto(await shareLink(admin, summer, { monetized: true }))
   const canvas = visitor
     .getByRole('button', { name: 'a.jpg' })
