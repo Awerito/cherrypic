@@ -1,6 +1,10 @@
 import asyncio
 import io
+import itertools
 import os
+import random
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 # each parallel worker gets a database and a bucket of its own, set before
 # the app reads them: "cherrypic_test" becomes "cherrypic_gw3_test"
@@ -14,9 +18,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from PIL import Image
 
-from app.core import config, database
+from app.core import clock, config, database
 from app.main import app
-from app.services import mail, orders, storage
+from app.services import mail, orders, storage, watermark
 from tests.reset import reset_stores
 
 # every test starts by emptying the database and the bucket: refuse to run
@@ -29,6 +33,36 @@ assert config.S3_BUCKET.endswith("-test"), f"not a test bucket: {config.S3_BUCKE
 async def indexes():
     """Make sure the indexes exist, once for the whole run."""
     await database.ensure_indexes()
+
+
+@pytest.fixture(autouse=True)
+def ticking_clock(monkeypatch):
+    """Keep two moments the backend reads from ever being the same.
+
+    Mongo keeps a moment to the millisecond: two things made within one
+    would be listed, newest first, in either order.
+    """
+    read = clock.now
+    last = datetime.min.replace(tzinfo=timezone.utc)
+
+    def now() -> datetime:
+        nonlocal last
+        last = max(read(), last + timedelta(milliseconds=1))
+        return last
+
+    monkeypatch.setattr(clock, "now", now)
+
+
+@pytest.fixture(autouse=True)
+def seeded_marks(monkeypatch):
+    """Lay the watermark the same way on every run.
+
+    The first mark of a test is drawn from seed 0, the next from seed 1, and
+    so on: no two are alike, and what a test measures on one never changes.
+    """
+    seeds = itertools.count()
+    seeded = SimpleNamespace(Random=lambda: random.Random(next(seeds)))
+    monkeypatch.setattr(watermark, "random", seeded)
 
 
 @pytest.fixture
