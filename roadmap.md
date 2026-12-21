@@ -96,8 +96,8 @@ for is in `AGENTS.md`, under Style. The owner has not seen it on UAT yet.
 1. Narrow screens and phones. The public pages fit a phone, looked at 360
    and 390 px wide: the home page, the page of a link with its cart and its
    enlarged photo, and the page of an order. Left:
-   - about 1100 px wide, the card of a link page grows taller than its
-     cover, and the cover box stretches with nothing under its photos
-   - the announcement of a coming event was not looked at on a phone
+   - from 1024 to about 1180 px wide, the card of an event is some 30 to
+     50 px taller than its cover, and the cover box stretches that much
+     with nothing under its photos
 2. The page for an address that leads nowhere, last. The owner has ideas
    for it, to be talked over before anything is drawn.
