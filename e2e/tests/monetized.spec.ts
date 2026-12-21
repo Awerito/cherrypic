@@ -200,89 +200,103 @@ test('a link is monetized, and freed again, after it was handed out', async ({
   )
 })
 
-test('the cart buys 4 photos at least, and sends the buyer to Flow', async ({
-  admin,
-  summer,
-  visitor,
-}) => {
-  // five photos, none of them a free sample
-  await storePhoto(admin, summer, EXTRA)
-  await storePhoto(admin, summer, LARGE)
-  await visitor.goto(await shareLink(admin, summer, { monetized: true }))
-  // Flow is not reached from the suite: the order is answered here, as the
-  // backend would, and the page of Flow stands in as an empty one
-  let asked: { photo_ids: string[]; email: string; key: string } | undefined
-  await visitor.route('**/api/s/*/orders', async (route) => {
-    asked = route.request().postDataJSON()
-    await route.fulfill({
-      json: { token: 'order-token', pay_url: 'https://flow.test/pay?token=x' },
-    })
-  })
-  await visitor.route('https://flow.test/**', (route) =>
-    route.fulfill({ body: 'Flow' }),
-  )
+// The two tests below answer in place of the backend and of Flow. The service
+// worker of the site is kept out of them: with it, now and then a request of
+// the page goes past the test and reaches the real backend.
+test.describe('answered by the test', () => {
+  test.use({ serviceWorkers: 'block' })
 
-  for (const name of ['a.jpg', 'b.jpg', 'c.jpg']) {
+  test('the cart buys 4 photos at least, and sends the buyer to Flow', async ({
+    admin,
+    summer,
+    visitor,
+  }) => {
+    // five photos, none of them a free sample
+    await storePhoto(admin, summer, EXTRA)
+    await storePhoto(admin, summer, LARGE)
+    await visitor.goto(await shareLink(admin, summer, { monetized: true }))
+    // Flow is not reached from the suite: the order is answered here, as the
+    // backend would, and the page of Flow stands in as an empty one
+    let asked: { photo_ids: string[]; email: string; key: string } | undefined
+    await visitor.route('**/api/s/*/orders', async (route) => {
+      asked = route.request().postDataJSON()
+      await route.fulfill({
+        json: {
+          token: 'order-token',
+          pay_url: 'https://flow.test/pay?token=x',
+        },
+      })
+    })
+    await visitor.route('https://flow.test/**', (route) =>
+      route.fulfill({ body: 'Flow' }),
+    )
+
+    for (const name of ['a.jpg', 'b.jpg', 'c.jpg']) {
+      await visitor
+        .getByRole('checkbox', { name: `Put ${name} in the cart` })
+        .click()
+    }
+    await visitor.getByRole('button', { name: 'Cart, 3 photos' }).click()
+    await expect(visitor.getByText(/Pick 1 more/)).toBeVisible()
+    await expect(visitor.getByRole('button', { name: 'Buy' })).toBeDisabled()
+    await visitor.getByRole('button', { name: 'Close' }).click()
+
     await visitor
-      .getByRole('checkbox', { name: `Put ${name} in the cart` })
+      .getByRole('checkbox', { name: 'Put d.jpg in the cart' })
       .click()
-  }
-  await visitor.getByRole('button', { name: 'Cart, 3 photos' }).click()
-  await expect(visitor.getByText(/Pick 1 more/)).toBeVisible()
-  await expect(visitor.getByRole('button', { name: 'Buy' })).toBeDisabled()
-  await visitor.getByRole('button', { name: 'Close' }).click()
+    await visitor.getByRole('button', { name: 'Cart, 4 photos' }).click()
+    await expect(visitor.getByText('4 photos · $400')).toBeVisible()
+    // a photo taken out of the cart from its drawer
+    await visitor.getByRole('button', { name: 'Take d.jpg out' }).click()
+    await expect(visitor.getByText('3 photos · $300')).toBeVisible()
+    await visitor.getByRole('button', { name: 'Close' }).click()
+    await visitor
+      .getByRole('checkbox', { name: 'Put d.jpg in the cart' })
+      .click()
+    await visitor.getByRole('button', { name: 'Cart, 4 photos' }).click()
 
-  await visitor.getByRole('checkbox', { name: 'Put d.jpg in the cart' }).click()
-  await visitor.getByRole('button', { name: 'Cart, 4 photos' }).click()
-  await expect(visitor.getByText('4 photos · $400')).toBeVisible()
-  // a photo taken out of the cart from its drawer
-  await visitor.getByRole('button', { name: 'Take d.jpg out' }).click()
-  await expect(visitor.getByText('3 photos · $300')).toBeVisible()
-  await visitor.getByRole('button', { name: 'Close' }).click()
-  await visitor.getByRole('checkbox', { name: 'Put d.jpg in the cart' }).click()
-  await visitor.getByRole('button', { name: 'Cart, 4 photos' }).click()
+    await visitor.getByRole('button', { name: 'Buy' }).click()
+    await visitor
+      .getByLabel('Your email, for the receipt')
+      .fill('buyer@cherrypic.cl')
+    await visitor.getByRole('button', { name: 'Pay $400 at Flow' }).click()
 
-  await visitor.getByRole('button', { name: 'Buy' }).click()
-  await visitor
-    .getByLabel('Your email, for the receipt')
-    .fill('buyer@cherrypic.cl')
-  await visitor.getByRole('button', { name: 'Pay $400 at Flow' }).click()
-
-  await expect(visitor).toHaveURL('https://flow.test/pay?token=x')
-  expect(asked?.photo_ids).toHaveLength(4)
-  expect(asked?.email).toBe('buyer@cherrypic.cl')
-  expect(asked?.key.length).toBeGreaterThanOrEqual(16)
-})
-
-test('the page of a purchase follows its payment until the photos download', async ({
-  visitor,
-}) => {
-  // the purchase as the backend tells it: waiting for Flow the first time it
-  // is asked, paid and with its ZIP ready from then on
-  let asked = 0
-  await visitor.route('**/api/orders/order-token', (route) => {
-    asked += 1
-    const order = { title: 'summer', amount: 400, photo_count: 4 }
-    return route.fulfill({
-      json:
-        asked === 1
-          ? { ...order, status: 'pending', download_url: null }
-          : {
-              ...order,
-              status: 'paid',
-              download_url: 'https://storage.test/orders/order-token.zip',
-            },
-    })
+    await expect(visitor).toHaveURL('https://flow.test/pay?token=x')
+    expect(asked?.photo_ids).toHaveLength(4)
+    expect(asked?.email).toBe('buyer@cherrypic.cl')
+    expect(asked?.key.length).toBeGreaterThanOrEqual(16)
   })
 
-  await visitor.goto('/orders/order-token')
+  test('the page of a purchase follows its payment until the photos download', async ({
+    visitor,
+  }) => {
+    // the purchase as the backend tells it: waiting for Flow the first time it
+    // is asked, paid and with its ZIP ready from then on
+    let asked = 0
+    await visitor.route('**/api/orders/order-token', (route) => {
+      asked += 1
+      const order = { title: 'summer', amount: 400, photo_count: 4 }
+      return route.fulfill({
+        json:
+          asked === 1
+            ? { ...order, status: 'pending', download_url: null }
+            : {
+                ...order,
+                status: 'paid',
+                download_url: 'https://storage.test/orders/order-token.zip',
+              },
+      })
+    })
 
-  await expect(visitor.getByText('Waiting for Flow')).toBeVisible()
-  await expect(visitor.getByText('Paid', { exact: true })).toBeVisible()
-  await expect(
-    visitor.getByRole('heading', { name: '4 photos of summer' }),
-  ).toBeVisible()
-  await expect(
-    visitor.getByRole('link', { name: 'Download the 4 photos' }),
-  ).toHaveAttribute('href', 'https://storage.test/orders/order-token.zip')
+    await visitor.goto('/orders/order-token')
+
+    await expect(visitor.getByText('Waiting for Flow')).toBeVisible()
+    await expect(visitor.getByText('Paid', { exact: true })).toBeVisible()
+    await expect(
+      visitor.getByRole('heading', { name: '4 photos of summer' }),
+    ).toBeVisible()
+    await expect(
+      visitor.getByRole('link', { name: 'Download the 4 photos' }),
+    ).toHaveAttribute('href', 'https://storage.test/orders/order-token.zip')
+  })
 })

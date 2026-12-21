@@ -77,8 +77,8 @@ export const test = base.extend<Fixtures>({
     await use(folder)
   },
 
-  visitor: async ({ browser, baseURL }, use) => {
-    const context = await browser.newContext({ baseURL })
+  visitor: async ({ browser, baseURL, serviceWorkers }, use) => {
+    const context = await browser.newContext({ baseURL, serviceWorkers })
     await use(await context.newPage())
     await context.close()
   },
