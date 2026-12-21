@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode, useState } from 'react'
 import { tickLabel, type Selection } from '@/components/PhotoGrid'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -36,6 +36,22 @@ function shownWidth(photo: Photo): number {
   const longest = Math.max(photo.width, photo.height)
   // never beyond the size of the original
   return Math.round(photo.width * Math.min(1, LARGEST / longest))
+}
+
+/** The large file of a photo, which fades in once it has arrived. */
+function Enlarged({ photo }: { photo: Photo }) {
+  const [arrived, setArrived] = useState(false)
+  return (
+    <img
+      src={photo.preview_url}
+      alt={photo.filename}
+      onLoad={() => setArrived(true)}
+      className={cn(
+        'absolute inset-0 size-full transition-opacity duration-250',
+        !arrived && 'opacity-0',
+      )}
+    />
+  )
 }
 
 /**
@@ -75,20 +91,30 @@ export function Lightbox<P extends Photo>({
       }}
       className="m-auto max-h-screen max-w-screen overflow-visible bg-transparent p-4 backdrop:bg-overlay"
     >
-      <figure className="group relative">
+      {/* the frame takes the shape of the photo at once, over a quarter of a
+          second when stepping from another */}
+      <figure
+        className="group relative overflow-hidden rounded-base border-2 border-border transition-[width,aspect-ratio] duration-250"
+        style={{
+          aspectRatio: `${photo.width} / ${photo.height}`,
+          // as wide as the photo may be shown, whatever the size of the
+          // file that carries it: a small file is stretched to fit. The
+          // smallest of: the window across, the window down turned into a
+          // width, and the photo itself. 2rem is the padding of the dialog
+          width: `min(100vw - 2rem, (100vh - 2rem) * ${photo.width / photo.height}, ${shownWidth(photo)}px)`,
+        }}
+      >
+        {/* the thumbnail the grid already holds stands for the photo, out of
+            focus, until its large file arrives. Each photo gets images of
+            its own: one kept from the photo before would be drawn in the
+            shape of this one */}
         <img
-          src={photo.preview_url}
-          alt={photo.filename}
-          className="rounded-base border-2 border-border"
-          style={{
-            aspectRatio: `${photo.width} / ${photo.height}`,
-            // as wide as the photo may be shown, whatever the size of the
-            // file that carries it: a small file is stretched to fit. The
-            // smallest of: the window across, the window down turned into a
-            // width, and the photo itself. 2rem is the padding of the dialog
-            width: `min(100vw - 2rem, (100vh - 2rem) * ${photo.width / photo.height}, ${shownWidth(photo)}px)`,
-          }}
+          key={`thumb-${photo.id}`}
+          src={photo.thumb_url}
+          alt=""
+          className="absolute inset-0 size-full blur-[6px]"
         />
+        <Enlarged key={`large-${photo.id}`} photo={photo} />
         {/* keyed by photo: stepping to another one starts it afresh */}
         {overlay && <Fragment key={photo.id}>{overlay(photo)}</Fragment>}
 
