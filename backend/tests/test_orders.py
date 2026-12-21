@@ -1,5 +1,6 @@
 import asyncio
 import secrets
+import threading
 
 import pytest
 
@@ -306,6 +307,26 @@ async def zips_made():
         await asyncio.gather(*orders.making)
 
 
+@pytest.fixture
+def held_zips(monkeypatch):
+    """Hold every ZIP from being made until the test lets go.
+
+    Returns what lets go. Left alone, whether a ZIP is made before or after
+    its payment is told is down to which of the two is faster.
+    """
+    let_go = threading.Event()
+    make = orders._upload_zip
+
+    def held(*order):
+        let_go.wait()
+        make(*order)
+
+    monkeypatch.setattr(orders, "_upload_zip", held)
+    yield let_go
+    # a test that failed before letting go leaves no thread waiting
+    let_go.set()
+
+
 def zip_names(key: str) -> list[str]:
     body = storage.s3.get_object(Bucket=config.S3_BUCKET, Key=key)["Body"].read()
     return ZipFile(io.BytesIO(body)).namelist()
@@ -343,12 +364,14 @@ async def test_a_paid_purchase_hands_the_zip_of_the_photos_bought(
 
 
 async def test_a_purchase_paid_before_its_zip_is_made_gets_it_once_made(
-    visitor, event, fake_flow
+    visitor, event, fake_flow, held_zips
 ):
     token = (await order(visitor, event, event["sold"][:4])).json()["token"]
     fake_flow.settle(token, flow.PAID)
 
     await visitor.get(f"/orders/{token}/return")
+    assert (await visitor.get(f"/orders/{token}")).json()["download_url"] is None
+    held_zips.set()
     await zips_made()
 
     assert (await visitor.get(f"/orders/{token}")).json()["download_url"]
@@ -406,7 +429,7 @@ async def test_a_restart_finishes_the_zip_of_a_paid_purchase(visitor, event, fak
 
 
 async def test_the_buyer_is_emailed_the_page_of_their_purchase_once_it_downloads(
-    visitor, event, fake_flow, sent
+    visitor, event, fake_flow, sent, held_zips
 ):
     token = (await order(visitor, event, event["sold"][:4])).json()["token"]
     # paid before its ZIP is made: the email waits for it
@@ -414,6 +437,7 @@ async def test_the_buyer_is_emailed_the_page_of_their_purchase_once_it_downloads
     await visitor.get(f"/orders/{token}/return")
     assert sent == []
 
+    held_zips.set()
     await zips_made()
 
     [(to, subject, body)] = sent
