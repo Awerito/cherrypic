@@ -277,7 +277,12 @@ async def test_an_upgrade_that_stops_halfway_carries_on_where_it_was(
     done = await store_photo(folder["id"], "a.jpg")
     broken = await store_photo(folder["id"], "b.jpg")
     pending = await store_photo(folder["id"], "c.jpg")
-    for photo in (done, broken, pending):
+    # the first photo is upgraded already. The database hands the others in
+    # an order of its own: which of the two comes first is not counted on
+    await to_version_1(done["id"])
+    await upgrades.run()
+    built = file_of(storage.protected_preview_key(done["id"]))
+    for photo in (broken, pending):
         await to_version_1(photo["id"])
     # the original of the second photo is gone: it cannot be upgraded
     original = file_of(storage.original_key(broken["id"]))
@@ -288,7 +293,6 @@ async def test_an_upgrade_that_stops_halfway_carries_on_where_it_was(
 
     assert (await photo_stored(done["id"]))["schema_version"] == 2
     assert "schema_version" not in await photo_stored(broken["id"])
-    built = file_of(storage.protected_preview_key(done["id"]))
 
     # once what stopped it is put right, a new run finishes the rest
     storage.put(storage.original_key(broken["id"]), io.BytesIO(original), "image/jpeg")
